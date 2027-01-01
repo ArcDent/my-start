@@ -263,18 +263,25 @@ test('换掉安装文件夹里的文件后，新标签页直接用新代码；�
     const openTab = async (newWindow = false) => {
       const { targetId } = await browser.send('Target.createTarget', { url: 'chrome://newtab/', newWindow });
       const { sessionId } = await browser.send('Target.attachToTarget', { targetId, flatten: true });
-      const look = async () => {
-        const expression = "[location.protocol, document.title, globalThis.chrome?.runtime?.id ? chrome.runtime.getManifest().version : '', document.querySelectorAll('.bookmark').length, localStorage.getItem('kept')].join()";
-        const { result, exceptionDetails } = await browser.send('Runtime.evaluate', { expression, returnByValue: true }, sessionId);
-        return result.value ?? exceptionDetails.exception.description;
+      const read = async (expression) => {
+        const { result, exceptionDetails } = await browser.send('Runtime.evaluate', { expression, returnByValue: true, includeCommandLineAPI: true }, sessionId);
+        return exceptionDetails ? exceptionDetails.exception.description : result.value;
       };
-      const until = async (wanted) => {
+      // 等到值变成 wanted 为止，机器慢时不会读得太早。页面正在跳转时执行会失败，下一轮再试。
+      const becomes = async (expression, wanted) => {
+        const deadline = Date.now() + 12000;
         let seen;
-        for (let i = 0; i < 200; i += 1) { seen = await look(); if (seen === wanted) return; await sleep(30); }
+        do {
+          seen = await read(expression).catch(({ message }) => message);
+          if (seen === wanted) return;
+          await sleep(30);
+        } while (Date.now() < deadline);
         assert.equal(seen, wanted);
       };
-      const read = async (expression) => (await browser.send('Runtime.evaluate', { expression, returnByValue: true }, sessionId)).result.value;
-      return { until, read, run: (expression) => browser.send('Runtime.evaluate', { expression }, sessionId), leave: () => browser.send('Page.navigate', { url: 'about:blank' }, sessionId) };
+      const until = (wanted) => becomes("[location.protocol, document.title, globalThis.chrome?.runtime?.id ? chrome.runtime.getManifest().version : '', document.querySelectorAll('.bookmark').length, localStorage.getItem('kept')].join()", wanted);
+      // 页面读完 manifest、准备好在离开时重新加载。
+      const ready = () => becomes("(getEventListeners(document).visibilitychange ?? []).some(({ listener }) => String(listener).includes('runtime.reload'))", true);
+      return { becomes, until, ready, run: read, leave: () => browser.send('Page.navigate', { url: 'about:blank' }, sessionId) };
     };
     const { version } = JSON.parse(await readFile(path.join(folder, 'manifest.json'), 'utf8'));
     const old = await openTab();
@@ -294,17 +301,21 @@ test('换掉安装文件夹里的文件后，新标签页直接用新代码；�
     await replace('manifest.json', '"description": "', '"description": "新版。');
     const changed = await openTab();
     await changed.until(`chrome-extension:,My Start · 新代码,${version},2,还在`);
+    await changed.ready();
     // 另一个窗口也开着导航页时，离开这一个不会打断那一个，等那一个也离开。
     const beside = await openTab(true);
     await beside.until(`chrome-extension:,My Start · 新代码,${version},2,还在`);
+    await beside.ready();
     await changed.leave();
     await sleep(800);
     await beside.until(`chrome-extension:,My Start · 新代码,${version},2,还在`);
     await beside.leave();
+    // 重新加载时，早先开着的导航页会变回 Chrome 自带的新标签页。
+    await old.becomes('location.protocol', 'chrome:');
     await sleep(800);
     const after = await openTab();
     await after.until('chrome-extension:,My Start · 新代码,98.0.0,2,还在');
-    assert.equal(await after.read("localStorage.getItem('my-start:reloaded-for')"), null);
+    await after.becomes("localStorage.getItem('my-start:reloaded-for')", null);
     const another = await openTab();
     await another.until('chrome-extension:,My Start · 新代码,98.0.0,2,还在');
     await another.leave();
