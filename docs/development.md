@@ -18,7 +18,7 @@
 | `docs/adr/` | 定下来的设计决定和原因 |
 | `vendor/`、`icons/` | 随项目分发的拼音库和品牌图标，来源见 [icons/SOURCES.md](../icons/SOURCES.md) |
 | `scripts/install.sh`、`scripts/install.ps1` | macOS、Linux 和 Windows 的安装与更新脚本 |
-| `.github/workflows/release.yml` | 推送版本标签后检查版本号、跑测试、打包并发布到 Releases |
+| `.github/workflows/release.yml` | 推送 `v` 开头的 tag 后跑测试、打包并发布到 Releases |
 
 ```sh
 npm ci                   # 安装开发依赖
@@ -33,12 +33,18 @@ npm run build            # 只在升级拼音库或 esbuild 时需要
 
 ## 发版
 
-发版前确保工作区是干净的，下面以 `1.4.0` 为例：
+给 `main` 打一个 `v` 开头的 tag 就行，不用改任何文件：
 
-1. 在 [CHANGELOG.md](../CHANGELOG.md) 写好这一版，提交。
-2. 运行 `npm run test:browser`，确认通过。
-3. 运行 `npm version 1.4.0 -m "发布 %s"`，它会改好 `manifest.json`、`package.json` 和 `package-lock.json` 的版本号，提交并打上 `v1.4.0`。
-4. 运行 `git push origin main v1.4.0`。
-5. GitHub Actions 会检查版本号、跑测试、打包，都通过才发布到 Releases。
+```sh
+gh api repos/ArcDent/my-start/git/refs -f ref=refs/tags/v1.4.0 -f sha="$(gh api repos/ArcDent/my-start/commits/main --jq .sha)"
+```
+
+用 `git tag v1.4.0 && git push origin v1.4.0` 也一样。
+
+- 版本号取自 tag，打包时写进安装包。仓库里 `manifest.json` 的 `0.0.1` 只是占位，直接加载仓库文件夹时显示的就是它。
+- tag 要写成 `v1.2.3` 这样，只能用数字和点，Chrome 不认 `-beta` 之类的后缀。
+- `CHANGELOG.md` 里有这一版就用它当发布说明，没有就由 GitHub 按提交自动生成。
+- GitHub Actions 只跑单元测试和真实扩展测试，都通过才发布。发版前最好在本机跑一遍 `npm run test:browser`。
+- 不要用 `gh release create`，自动流程自己会建 Release，两边会撞上。
 
 本机想看打出来的包，运行 `npm run package`，结果在 `dist/`。

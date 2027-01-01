@@ -26,6 +26,6 @@ Chrome 新标签页扩展，加一个只做同步、由用户自己部署的服�
 - 跑 `npm test` 和 `npm run test:browser`。只改服务端时跑 `npm test` 和 `npm run test:extension`。
 - 仓库是公开的，不写任何私有内容：真实的内网地址、主机名、本机路径和凭据都不行，示例只用 `tests/unit/private.test.js` 里列的地址。自己的主机名写进 `.local/private-words.txt`，`npm test` 会一起查。
 - 同步服务器地址由用户在设置里填，只存本机的 `my-start:sync-server`，默认留空，不要写默认值。
-- `manifest.json`、`package.json` 的版本号保持一致，发版用 `npm version`，步骤见 [docs/development.md](docs/development.md#发版)。用户能感觉到的变化写进 `CHANGELOG.md`，发布说明就取自这里。
+- 版本号只由 tag 决定，打包时写进安装包。仓库里 `manifest.json` 的 `0.0.1` 是占位，不要改，步骤见 [docs/development.md](docs/development.md#发版)。用户能感觉到的变化写进 `CHANGELOG.md`，有对应版本的一节时用作发布说明。
 - 扩展要用的新文件放进已有的目录；新增顶层文件或目录时，加进 `scripts/package.js` 的 `FILES`，不然不会打进安装包。
 - 测试里加载真扩展时，只连测试自己在本机起的临时服务。

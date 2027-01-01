@@ -5,6 +5,7 @@ import path from 'node:path';
 // 扩展要用的全部文件，别的都不打包。
 export const FILES = ['LICENSE', 'manifest.json', 'index.html', 'favicon.svg', 'styles', 'art', 'src', 'shared', 'icons', 'vendor'];
 
+// 版本号只看 tag，写进安装包里的 manifest.json。仓库里那个只是占位，Chrome 规定必须有，不用跟着改。
 export function buildPackage(root, tag) {
   const dist = path.join(root, 'dist');
   rmSync(dist, { recursive: true, force: true });
@@ -12,19 +13,23 @@ export function buildPackage(root, tag) {
     if (!existsSync(path.join(root, file))) throw new Error(`缺少 ${file}，没有打包。`);
   }
   const read = (file) => readFileSync(path.join(root, file), 'utf8');
-  const { version } = JSON.parse(read('manifest.json'));
-  const pkg = JSON.parse(read('package.json'));
-  if (version !== pkg.version) throw new Error(`版本号不一致：manifest.json 是 ${version}，package.json 是 ${pkg.version}。`);
-  if (tag !== undefined && tag !== `v${version}`) throw new Error(`tag ${tag} 和版本号 ${version} 对不上，应该是 v${version}。`);
-
-  const section = read('CHANGELOG.md').split(/^## /m).slice(1).find((text) => text.startsWith(`[${version}]`));
-  const notes = section?.split('\n').slice(1).join('\n').trim();
-  if (!notes) throw new Error(`CHANGELOG.md 里没有 ${version} 的内容。`);
+  // Chrome 只认用点分开的数字。
+  if (tag !== undefined && !/^v\d+(\.\d+){0,3}$/.test(tag)) throw new Error(`tag ${tag} 不能当版本号，要写成 v1.2.3 这样。`);
+  const version = tag?.slice(1) ?? JSON.parse(read('manifest.json')).version;
 
   mkdirSync(dist);
-  execFileSync('zip', ['-qr', path.join(dist, 'my-start.zip'), ...FILES, '-x', '*/.DS_Store'], { cwd: root });
+  const zip = path.join(dist, 'my-start.zip');
+  const manifest = path.join(dist, 'manifest.json');
+  execFileSync('zip', ['-qr', zip, ...FILES, '-x', '*/.DS_Store'], { cwd: root });
+  writeFileSync(manifest, read('manifest.json').replace(/("version": ")[^"]+/, `$1${version}`));
+  execFileSync('zip', ['-qj', zip, manifest]);
+  rmSync(manifest);
   for (const file of ['install.sh', 'install.ps1']) copyFileSync(path.join(root, 'scripts', file), path.join(dist, file));
-  writeFileSync(path.join(dist, 'notes.md'), `${notes}\n`);
+
+  // 变更日志里写了这一版，就拿来当发布说明。没写就不出这个文件，发布时由 GitHub 按提交生成。
+  const section = read('CHANGELOG.md').split(/^## /m).slice(1).find((text) => text.startsWith(`[${version}]`));
+  const notes = section?.split('\n').slice(1).join('\n').trim();
+  if (notes) writeFileSync(path.join(dist, 'notes.md'), `${notes}\n`);
   return version;
 }
 
