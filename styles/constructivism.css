@@ -1,7 +1,8 @@
 /* 构成主义：一把红楔从搜索框向右张开，垫在猫的头和肩后面；内容全压在左边一列。
    全页只有红楔这一块颜色，其余靠粗细线和黑白实底。猫只在这一套里。
    动法：全是硬边的块在走，没有淡入淡出。每种操作一种动作，收藏和分组的写在 src/motion-constructivism.js 里，这里是只靠 CSS 的那些：
-   按钮斜着填黑，弹窗斜着落下，提示条从左推进来，警告把页面推下去，时间一位一位往上翻。 */
+   按钮斜着填黑，弹窗斜着落下，提示条从左推进来，警告把页面推下去，时间一位一位往上翻。
+   只有猫身后的晶体、飘带、碎片和底纹一直在动，画在 src/carbon.js 里。 */
 :root {
   color-scheme: light;
   --bg: #f1ece1; --surface: #fbf7ee; --fg: #141414; --muted: #46423a; --faint: #6a645a; --line: #c9c2b4;
@@ -189,9 +190,43 @@ select { appearance: none; border-radius: 0; text-align: left; }
 /* 聚焦搜索时红楔张开一点再收回，平时改窗口大小不走过渡。 */
 .wedge.is-lifting path, .wedge.is-settling path { transition: d .28s var(--snap); }
 /* 左边的长发斜着切断，方向和红楔下沿相近。 */
-.cat { position: absolute; right: 0; overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% 100%, 18% 100%); }
-.cat img { position: absolute; top: 0; height: 100%; max-width: none; }
-.ground { position: absolute; right: 0; height: 2px; background: var(--fg); }
+.cat { position: absolute; right: 0; overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% 100%, 18% 100%); pointer-events: auto; }
+/* 放大一点，跟着鼠标挪的时候不露边。 */
+.cat img { position: absolute; top: 0; height: 100%; max-width: none; scale: 1.02; user-select: none; }
+.ground { position: absolute; right: 0; height: 2px; background: var(--fg); transition: width .34s var(--blade); }
+.carbon { position: absolute; }
+/* 闪光：三圈边框越扩越细，六道光刺出去再收成一条线。 */
+.spark { position: absolute; overflow: visible; visibility: hidden; }
+.spark.is-flashing { visibility: visible; }
+:root[data-theme="dark"] .hexes, :root[data-theme="light"] .rhombs { display: none; }
+.ring { fill: none; stroke: #fbf7ee; stroke-width: 0; vector-effect: non-scaling-stroke; }
+.ring-2 { --n: 1; stroke: var(--accent); }
+.ring-3 { --n: 2; stroke: var(--fg); }
+.ray { fill: #fbf7ee; transform: scale(0); }
+.is-flashing .ring { animation: ring .42s calc(var(--n, 0) * 70ms) cubic-bezier(.15, .7, .3, 1) both; }
+.is-flashing .ray { animation: ray .36s var(--snap) both; }
+@keyframes ring { from { transform: scale(.06); stroke-width: 9px; } to { transform: scale(1); stroke-width: 0; } }
+@keyframes ray { from { transform: scale(0, 1); } 45% { transform: scale(1, 1); } to { transform: scale(1.1, 0); } }
+
+/* 出处牌：一格元素周期表，和按钮一样是 2 像素直角框，底边就是地线。指到时斜着填黑，再像页面标题那样往右推出一块带红刃的黑牌。 */
+.cat-credit { position: absolute; z-index: 1; color: var(--fg); animation: stand-left .34s var(--snap); }
+/* 换位置时从地线上重新立起来。名字不同，动画才会再播一次。 */
+.cat-credit[data-at="cat"] { animation-name: stand-cat; }
+@keyframes stand-left { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+@keyframes stand-cat { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+.cat-credit:focus-visible { outline-offset: 3px; }
+.credit-tile { position: relative; display: block; width: 64px; height: 64px; border: 2px solid var(--fg); background: linear-gradient(var(--slant), var(--fg) 49.9%, var(--bg) 50%) 100% 0 / 250% 100% no-repeat; font: 700 12px/1 var(--font-head); transition: background-position .3s var(--snap), color .12s .05s; }
+.credit-tile > * { position: absolute; font-style: normal; }
+.credit-tile i { top: 5px; left: 6px; }
+.credit-tile em { top: 5px; right: 5px; }
+.credit-tile em::before { content: "sp²"; }
+:root[data-theme="dark"] .credit-tile em::before { content: "sp³"; }
+.credit-tile b { inset: 15px 0 auto; font-size: 30px; text-align: center; }
+.credit-tile span { inset: auto 0 4px; text-align: center; }
+.credit-note { position: absolute; top: 0; left: 62px; display: flex; flex-direction: column; justify-content: center; gap: 4px; width: max-content; max-width: var(--room); height: 64px; padding: 0 30px 0 32px; background: linear-gradient(101.3deg, transparent 11px, var(--accent) 11.5px 21px, transparent 21.5px 25px, var(--fg) 25.5px); color: var(--bg); font-size: 13px; font-weight: 500; line-height: 1.35; clip-path: polygon(0 0, 0 0, -13px 100%, -13px 100%); visibility: hidden; pointer-events: none; transition: clip-path .2s var(--shut), visibility 0s .2s; }
+.credit-note b { font: 700 16px/1.2 var(--font-head); }
+.cat-credit:is(:hover, :focus-visible) .credit-tile { background-position: 0 0; color: var(--bg); }
+.cat-credit:is(:hover, :focus-visible) .credit-note { clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 100%, 0 100%); visibility: visible; transition: clip-path .36s var(--snap), visibility 0s; }
 
 /* 标题是一块黑牌，右边斜着切掉，后面跟一道红。字保持端正。指到时红的往外推一点。 */
 .wordmark { --cut: 20px; --tag: 38px; margin-right: 4px; }

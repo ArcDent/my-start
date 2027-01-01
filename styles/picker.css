@@ -1,24 +1,52 @@
 /* 两套风格共用的部分：设置里的风格选择，换风格和换深浅色的整页转场，以及各自要藏起来的东西。 */
-fieldset.style-picker { min-width: 0; padding: 0; border: 0; }
-/* 换风格：缩略图各画各的颜色，不跟着当前风格变。 */
-.style-picker { display: grid; grid-template-columns: repeat(auto-fill, 132px); gap: 10px; margin-top: 16px; }
-.style-picker legend { font-size: 14px; font-weight: 600; grid-column: 1 / -1; margin-bottom: 8px; }
-.style-card { position: relative; display: grid; gap: 4px; font-size: 12px; font-weight: 500; text-align: center; cursor: pointer; }
+/* 照 1440×900 的正式页面按比例缩小，坐标是量出来的。两张各用自己那套的颜色，跟着当前深浅色走。 */
+fieldset.style-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; min-width: 0; margin-top: 16px; padding: 0; border: 0; }
+.style-picker legend { margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+.style-card { position: relative; display: block; cursor: pointer; border: 2px solid var(--line); transition: border-color .16s; }
 .style-card input { position: absolute; opacity: 0; }
-.style-card svg { display: block; width: 100%; border: 1px solid var(--line); }
-.style-card:hover svg { border-color: var(--fg); }
-.style-card:has(:checked) svg { outline: 2px solid var(--fg); outline-offset: 1px; }
-.style-card:has(:focus-visible) svg { outline: 3px solid var(--fg); outline-offset: 2px; }
-/* 猫的出处。 */
-.style-credit { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
-.style-credit a { text-decoration: underline; text-underline-offset: 2px; }
-.style-card:has(:checked)::after { content: "✓"; position: absolute; top: 4px; right: 4px; width: 16px; height: 16px; background: var(--fg); color: var(--surface, var(--bg)); font: 700 11px/16px sans-serif; }
+.style-card:hover { border-color: var(--muted); }
+.style-card:has(:checked) { border-color: var(--fg); }
+.style-card:has(:focus-visible) { outline: 3px solid var(--fg); outline-offset: 2px; }
+.look-poster { --paper: #f3f2ec; --ink: #2340a8; }
+.look-constructivism { --paper: #f1ece1; --ink: #141414; --sheet: #fbf7ee; --red: #c4202b; }
+:root[data-theme="dark"] .look-poster { --paper: #11141f; --ink: #b9c6f5; }
+:root[data-theme="dark"] .look-constructivism { --paper: #131418; --ink: #f2ede3; --sheet: #1c1e23; --red: #b01d27; }
+.mini { position: relative; display: block; overflow: hidden; background: var(--paper); }
+.mini svg { display: block; width: 100%; }
+.mini .ink { fill: var(--ink); stroke: none; }
+.mini .ink path[stroke-width], .mini .thin, .mini .arrow { fill: none; stroke: var(--ink); }
+.mini .thin { stroke-width: 3; opacity: .5; }
+.mini .hair { fill: none; stroke: var(--ink); stroke-width: 2.5; opacity: .28; }
+.mini .arrow { stroke-width: 5; }
+.mini text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 700; }
+.mini .tall { font-family: "DIN Condensed", "Bahnschrift Condensed", "Arial Narrow", sans-serif; }
+.mini .paper { fill: var(--sheet); }
+.mini .wedge-shape, .mini .red { fill: var(--red); }
+.mini-cat { position: absolute; left: 55.56%; top: 33.33%; width: 44.44%; height: 66.67%; overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% 100%, 18% 100%); }
+.mini-cat img { position: absolute; top: 0; height: 100%; max-width: none; }
+.mini-cat .on-light { left: 3.4375%; }
+.mini-cat .on-dark { left: -4.0625%; }
+:root[data-theme="dark"] .mini-cat .on-light, :root:not([data-theme="dark"]) .mini-cat .on-dark { display: none; }
+/* 名字在图下面，选中时整条填实，填法和这套风格的按钮一样。 */
+.style-name { display: flex; align-items: center; justify-content: space-between; height: 34px; padding: 0 11px; background: linear-gradient(var(--slant, 90deg), var(--fg) 49.9%, transparent 50%) 100% 0 / 250% 100% no-repeat; font-size: 14px; font-weight: 600; text-align: left; transition: background-position .3s cubic-bezier(.1, .9, .2, 1), color .12s .05s, background-color 0s; }
+.style-name::after { content: ""; width: 13px; height: 12px; background: currentColor; clip-path: polygon(14% 44%, 0 62%, 42% 100%, 100% 18%, 84% 0, 40% 66%); scale: 0; transition: scale .24s cubic-bezier(.1, .9, .2, 1); }
+.style-card:has(:checked) .style-name { background-color: var(--fg); background-position: 0 0; color: var(--surface, var(--bg)); transition-delay: 0s, .05s, .3s; }
+.style-card:has(:checked) .style-name::after { scale: 1; }
+/* 指到时各演一遍自己的入场：海报的线从标题往外画、刻度尺铺开；构成主义的红楔和猫被斜刃推开。 */
+.look-poster:hover .draw { animation: mini-draw .5s cubic-bezier(.2, .8, .2, 1); transform-origin: 720px 0; }
+.look-poster:hover .ruler { animation: mini-rule .5s cubic-bezier(.2, .8, .2, 1); }
+.look-constructivism:hover :is(.wedge-shape, .mini-cat) { animation: mini-cut .5s cubic-bezier(.5, 0, .15, 1); }
+.look-constructivism:hover .mini-cat { animation-name: mini-cut-cat; }
+@keyframes mini-draw { from { transform: scaleX(.3); } }
+@keyframes mini-rule { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes mini-cut { from { clip-path: polygon(0 0, 52% 0, 56% 100%, 0 100%); } to { clip-path: polygon(0 0, 100% 0, 104% 100%, 0 100%); } }
+@keyframes mini-cut-cat { from { clip-path: polygon(0 0, 0 0, 18% 100%, 18% 100%); } to { clip-path: polygon(0 0, 100% 0, 118% 100%, 18% 100%); } }
 
 dialog.is-previewing::backdrop { background: rgb(0 0 0 / .08) !important; }
 
 /* 每套风格自己的图形铺在最底下，不挡点击。 */
 .style-art { position: absolute; inset: 0; z-index: 0; overflow: clip; pointer-events: none; }
-:root[data-style="poster"] .style-art { display: none; }
+:root[data-style="poster"] :is(.style-art, .cat-credit) { display: none; }
 
 /* 整页转场：旧画面垫在下面不动，新画面按画法露出来。斜刃每 100 像素高偏 20 像素。 */
 :root[data-cut]::view-transition-old(root), :root[data-cut]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
@@ -49,8 +77,6 @@ dialog.is-previewing::backdrop { background: rgb(0 0 0 / .08) !important; }
 :root:is([data-cut="constructivism"], [data-cut="poster"]) #settings-dialog[open] { view-transition-name: settings; }
 ::view-transition-group(settings), ::view-transition-new(settings) { animation: none; }
 ::view-transition-old(settings) { display: none; }
-.style-card:has(:checked)::after { animation: badge .24s cubic-bezier(.1, .9, .2, 1) backwards; }
-@keyframes badge { from { clip-path: inset(0 0 100% 0); } }
 
 /* 海报的搜索引擎仍是文字，不放图标。 */
 :root[data-style="poster"] .engine-logo { display: none; }
