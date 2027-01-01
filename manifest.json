@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "My Start · 我的导航页",
-  "version": "1.3.0",
+  "version": "0.0.1",
   "description": "个人导航页，支持分类收藏、搜索、时钟和自建服务器同步；浏览历史仅在本机用于显示最近访问的已保存网站。",
   "permissions": ["history"],
   "chrome_url_overrides": {
