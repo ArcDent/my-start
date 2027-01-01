@@ -2,7 +2,7 @@
    闪光是单独一个 SVG，打开页面后和点猫时放一次，画法在 constructivism.css 里。
    参考 RiceDebuCat 的 PROJECT CARBON · C06（CC BY-NC 4.0）改写。
    浅色是石墨猫，配足球形的 C60 和六边形；深色是金刚石猫，配八面体和菱形。
-   画布一直在动，所以标签页看不见或滚到下面时停住，系统要求减少动态时只画一张静止的。 */
+   画布一直在动，所以标签页看不见或画布滚出屏幕时停住，系统要求减少动态时只画一张静止的。 */
 import { $ } from './dom.js';
 
 const root = document.documentElement;
@@ -50,6 +50,7 @@ let scene = null;
 let placed = '';
 let frame = 0;
 let last = 0;
+let onScreen = true;
 // 鼠标离窗口中心多远，-1 到 1；look 慢慢追上它。
 const mouse = { x: 0, y: 0 };
 const look = { x: 0, y: 0 };
@@ -69,7 +70,11 @@ export function placeCarbon(box) {
   const key = box && [...Object.values(box), ratio, root.dataset.theme].join();
   if (key === placed) return;
   placed = key;
+  // 刚出现时先当作看得见，换风格的转场要拍到画好的画面。
+  if (canvas.hidden) onScreen = true;
   canvas.hidden = !box;
+  // 没有猫了，或者换了深浅色，没放完的闪光就不放了。
+  if (scene?.kind !== (box && KINDS[root.dataset.theme])) spark.classList.remove('is-flashing');
   if (!box) { scene = null; stop(); return; }
 
   const style = getComputedStyle(root);
@@ -82,8 +87,9 @@ export function placeCarbon(box) {
   scene.crystal = crystalBox(scene);
   const [width, height] = [W - left, bottom - canvasTop];
   Object.assign(canvas.style, { left: `${left}px`, top: `${canvasTop}px`, width: `${width}px`, height: `${height}px` });
-  canvas.width = Math.round(width * ratio);
-  canvas.height = Math.round(height * ratio);
+  // 重设宽高会重新分配整块画布，只是挪了位置就不设。
+  const [pixelsX, pixelsY] = [Math.round(width * ratio), Math.round(height * ratio)];
+  if (canvas.width !== pixelsX || canvas.height !== pixelsY) Object.assign(canvas, { width: pixelsX, height: pixelsY });
 
   const [x, y] = scene.kind.spark;
   const wide = tall * 16 / 15;
@@ -272,16 +278,15 @@ function tick(now) {
   const passed = now - last;
   if (passed < FRAME) return;
   last = now;
-  // 收藏展开后滚到下面，画布已经不在屏幕里。
-  if (scrollY > scene.bottom || scrollY + innerHeight < scene.canvasTop) return;
   const follow = 1 - Math.exp(-Math.min(passed, 100) / 180);
   look.x += (mouse.x - look.x) * follow;
   look.y += (mouse.y - look.y) * follow;
   draw(now / 1000);
 }
 function stop() { cancelAnimationFrame(frame); frame = 0; }
-// 先画好当前这一张再动，换深浅色的转场拍下的就是新画面。
+// 先画好当前这一张再动，换深浅色的转场拍下的就是新画面。滚出屏幕时不画，回来再补。
 function start() {
+  if (!onScreen) return;
   draw(reduced.matches ? 0 : performance.now() / 1000);
   if (reduced.matches) stop();
   else if (!frame) frame = requestAnimationFrame(tick);
@@ -301,5 +306,8 @@ export function setupCarbon() {
   spark.addEventListener('animationend', () => { if (!spark.getAnimations({ subtree: true }).some(({ playState }) => playState === 'running')) spark.classList.remove('is-flashing'); });
   addEventListener('pointermove', ({ clientX, clientY }) => { mouse.x = clientX / innerWidth * 2 - 1; mouse.y = clientY / innerHeight * 2 - 1; }, { passive: true });
   root.addEventListener('pointerleave', () => { mouse.x = mouse.y = 0; });
-  reduced.addEventListener('change', () => { look.x = look.y = 0; if (scene) start(); });
+  // 闪到一半打开减少动态，动画会被取消，不会走到 animationend，所以在这里收尾。
+  reduced.addEventListener('change', () => { look.x = look.y = 0; spark.classList.remove('is-flashing'); if (scene) start(); });
+  // 收藏展开后滚到下面，或者换成海报，画布就不在屏幕里了。
+  new IntersectionObserver((entries) => { onScreen = entries.at(-1).isIntersecting; if (!onScreen) stop(); else if (scene) start(); }, { rootMargin: '-1px' }).observe(canvas);
 }

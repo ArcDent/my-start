@@ -90,23 +90,38 @@ test('同一个网站在新旧两组里都有时，旧的那格也还有图标',
   await finish(page);
 });
 
-test('边搜边过滤：留下的走直角，离开的合上，新来的打开，高度跟着变', async () => {
+test('边搜边过滤：打字时格子不挪也不互相压住，不匹配的切空，没显示的结果补进空格，停手才并拢', async () => {
   const page = await openPage({ state: many });
   const seen = await page.run(async () => {
     pickCategory('dev'); await settle();
-    const count = (name) => document.querySelectorAll(`#bookmark-grid > .${name}`).length;
-    await search('g');
-    const opening = count('is-opening');
-    const heights = kinds(await sample(450, () => height('#bookmark-grid') | 0));
-    await search('github 1');
-    const second = { moving: count('is-moving'), closing: count('is-closing') };
-    const tile = [...document.querySelectorAll('.is-moving')].find((node) => { const { e, f } = new DOMMatrix(getComputedStyle(node).transform); return Math.abs(e) > 1 && Math.abs(f) > 1; });
-    const path = await sample(420, () => { const { e, f } = new DOMMatrix(getComputedStyle(tile).transform); return [e, f]; });
-    // 横着走的时候，竖着的距离不变。
-    const corner = path.filter(([x]) => Math.abs(x) > 2).every(([, y]) => Math.abs(y - path[0][1]) < 2);
-    return { opening, heights, second, corner };
+    const grid = $('bookmark-grid');
+    const cells = () => [...grid.children].map((cell) => cell.getBoundingClientRect());
+    const apart = () => { const all = cells(); return all.every((a, i) => all.slice(i + 1).every((b) => a.right - b.left < 2 || b.right - a.left < 2 || a.bottom - b.top < 2 || b.bottom - a.top < 2)); };
+    // 结果比原来多时，多的排在后面，原来那几格的位置不变。
+    const count = grid.children.length;
+    const places = () => cells().slice(0, count).map(({ left, top }) => `${left | 0},${top | 0}`).join(' ');
+    const start = places();
+    const typed = [];
+    for (const text of ['g', 'gi', 'git', 'github 1']) { await search(text); const frames = await sample(150, () => [places() === start, apart()]); typed.push([frames.every(([still]) => still), frames.every(([, clear]) => clear)].join()); }
+    const holding = { blanks: grid.querySelectorAll('.is-cut').length, names: tileNames() };
+    const heights = kinds(await sample(900, () => height('#bookmark-grid') | 0));
+    await settle();
+    const found = tileNames();
+    return { typed, holding, heights, found, left: grid.querySelectorAll('.is-cut, .is-moving, .is-filtering').length, marked: tiles().every((tile) => tile.classList.contains('is-hit')) };
   });
-  assert.ok(seen.opening > 0 && seen.heights > 5 && seen.second.moving > 0 && seen.second.closing > 0 && seen.corner, JSON.stringify(seen));
+  assert.deepEqual(seen.typed, Array(4).fill('true,true'));
+  assert.ok(seen.holding.blanks > 0 && seen.heights > 3, JSON.stringify(seen));
+  assert.deepEqual([...seen.holding.names].sort(), [...seen.found].sort());
+  assert.deepEqual(seen.found, await page.run(async () => { const { filterBookmarks, sortBookmarks } = await import('/src/search.js'); return sortBookmarks(filterBookmarks(saved()?.bookmarks ?? [], 'all', 'github 1')).map(({ name }) => name); }));
+  assert.deepEqual([seen.left, seen.marked], [0, true]);
+
+  // 清空时马上还原，不等停手；等着并拢的时候换分组，不留空格。
+  assert.deepEqual(await page.run(async () => {
+    const grid = $('bookmark-grid');
+    await search(''); const back = [tiles().length, grid.classList.contains('is-filtering'), grid.querySelectorAll('.is-hit').length];
+    await settle(); await search('git'); await pause(60); pickCategory('learn'); await pause(600); await settle();
+    return [back, grid.querySelectorAll('.is-cut, .is-hit').length, grid.children.length === tiles().length];
+  }), [[10, false, 0], 0, true]);
   await page.run(async () => { for (const text of ['gi', 'g', 'gi', 'git', '']) { await search(text); await pause(35); } });
   await finish(page);
 });
@@ -240,6 +255,10 @@ const CARBON = `
   window.drawn = 0;
   { const { clearRect } = CanvasRenderingContext2D.prototype; CanvasRenderingContext2D.prototype.clearRect = function (...box) { if (this.canvas.className === 'carbon') drawn += 1; clearRect.apply(this, box); }; }
   window.drawnIn = async (ms) => { const before = drawn; await pause(ms); return drawn - before; };
+  // 数画布那个循环预约了几帧、画布的宽重设了几次。
+  window.ticks = window.resized = 0;
+  { const ask = requestAnimationFrame; window.requestAnimationFrame = (run) => { if (run.name === 'tick') ticks += 1; return ask(run); }; }
+  { const width = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width'); Object.defineProperty(HTMLCanvasElement.prototype, 'width', { ...width, set(value) { if (this.className === 'carbon') resized += 1; width.set.call(this, value); } }); }
   window.carbon = () => document.querySelector('.carbon');
 `;
 const mouse = (page, type, x, y) => page.call('Input.dispatchMouseEvent', { type, x, y, ...(type === 'mouseMoved' ? {} : { button: 'left', clickCount: 1 }) });
@@ -268,13 +287,26 @@ test('猫身边的图形一直在动，一秒约三十次；换深浅色和窗�
   assert.ok(await width() < wide);
   await page.resize(1440, 900); await page.run(() => pause(200));
 
-  // 展开后滚到最下面，画布不在屏幕里。
-  assert.equal(await page.run(async () => { pickCategory('all'); $('bookmark-toggle').click(); await settle(); scrollTo(0, 1e6); await pause(100); const count = await drawnIn(400); scrollTo(0, 0); return count; }), 0);
+  // 展开后往下滚，画布刚好离开屏幕时就停，连下一帧都不预约。
+  assert.deepEqual(await page.run(async () => { pickCategory('all'); $('bookmark-toggle').click(); await settle(); scrollTo(0, innerHeight); await pause(150); const before = ticks; const count = [await drawnIn(300), ticks - before]; scrollTo(0, 0); await pause(150); return count; }), [0, 0]);
   assert.ok(await page.run(() => drawnIn(400)) > 5);
   await page.media({ 'prefers-reduced-motion': 'reduce' });
-  assert.equal(await page.run(async () => { await pause(100); return drawnIn(400); }), 0);
+  assert.equal(await page.run(async () => { await pause(300); return drawnIn(400); }), 0);
   assert.ok((await ink()).length > 0, '减少动态时应该留一张静止的');
   await page.media({});
+  // 竖窗口里猫在页脚，展开收藏只是挪位置，不重新分配画布。
+  await page.resize(700, 1000);
+  assert.ok(await page.run(async () => { await pause(200); $('bookmark-toggle').click(); await settle(); const before = resized; $('bookmark-toggle').click(); await settle(); return resized - before; }) <= 1);
+  // 收藏展开着，页脚在屏幕外：上面出现警告把它往下推，只挪位置，不画。
+  assert.deepEqual(await page.run(async () => {
+    scrollTo(0, 0); await pause(200);
+    const [before, top] = [drawn, carbon().style.top];
+    $('sync-warning').textContent = '服务器同步暂不可用。'; $('sync-warning').hidden = false; await settle(); await pause(100);
+    const moved = carbon().style.top !== top;
+    $('sync-warning').hidden = true; await settle();
+    return [moved, drawn - before];
+  }), [true, 0]);
+  await page.resize(1440, 900);
   await pickStyle(page, 'poster');
   assert.deepEqual(await page.run(async () => [carbon().hidden, await drawnIn(400)]), [true, 0]);
   assert.deepEqual(page.errors, []);
@@ -293,42 +325,76 @@ test('打开页面后闪一次，点猫再闪，点左边的内容不闪；按�
   }
   await finish(page);
 
+  // 闪到一半打开减少动态，以后关掉时不会自己再闪。
+  await mouse(page, 'mousePressed', 1200, 700); await mouse(page, 'mouseReleased', 1200, 700);
+  assert.equal(await flashing(), true);
+  await page.media({ 'prefers-reduced-motion': 'reduce' }); await page.run(() => pause(100));
+  await page.media({}); await page.run(() => pause(50));
+  assert.equal(await flashing(), false);
+
+  // 竖窗口里猫在页脚，打开时同样闪一次，点猫也闪。
+  const tall = await browser.open({ style: 'constructivism', width: 700, height: 1000 });
+  const lit = () => document.querySelector('.spark').classList.contains('is-flashing');
+  await tall.wait(lit);
+  await tall.run(async () => { await settle(); scrollTo(0, 1e6); });
+  assert.equal(await tall.run(lit), false);
+  for (const type of ['mousePressed', 'mouseReleased']) await mouse(tall, type, 560, 800);
+  assert.equal(await tall.run(lit), true);
+
   const hurried = await browser.open({ style: 'constructivism' });
   await hurried.wait(() => $('style-art').classList.contains('is-arriving'));
   await hurried.press('Shift');
   assert.equal(await hurried.run(async () => { await pause(300); return document.querySelector('.spark').classList.contains('is-flashing'); }), false);
 });
 
-test('出处牌在左下角，指到和键盘选中都推出说明；左下角有内容时站到猫脚边', async () => {
+test('出处牌排在左栏最后，不多占高度；指到和键盘选中都推出说明，移到说明上也不收', async () => {
   const page = await openPage({ state: many });
   const look = () => page.run(() => {
-    const [tile, note, search, cat, ground, words] = ['.credit-tile', '.credit-note', '.m-search', '.cat', '.ground', '.workspace'].map((selector) => document.querySelector(selector).getBoundingClientRect());
-    const near = (a, b) => Math.abs(a - b) < 1;
+    const [tile, note, search, recent, quote] = ['.credit-tile', '.credit-note', '.m-search', '.m-recent', '.m-quote'].map((selector) => document.querySelector(selector).getBoundingClientRect());
+    const words = document.createRange();
+    words.selectNodeContents(document.querySelector('.credit-note'));
+    const text = words.getBoundingClientRect();
     return {
-      at: $('cat-credit').dataset.at, left: near(tile.left, search.left), beside: tile.left > search.right, standing: near(tile.bottom, cat.bottom), ground: near(ground.left, tile.left) && near(ground.right, innerWidth),
-      clear: tile.top > words.bottom || tile.left > words.right, shown: getComputedStyle(document.querySelector('.credit-note')).visibility === 'visible', fits: note.right <= innerWidth, x: tile.left + 32, y: tile.top + 32,
+      left: Math.abs(tile.left - search.left) < 1, place: tile.top >= quote.bottom + 8 ? '名言下面' : tile.right < quote.left && tile.top >= recent.bottom + 8 ? '名言左边' : '压住了',
+      shown: getComputedStyle(document.querySelector('.credit-note')).visibility === 'visible', fits: note.right <= innerWidth && text.top >= note.top && text.bottom <= note.bottom,
+      covered: note.top < recent.bottom, height: document.documentElement.scrollHeight, x: tile.left + 32, y: tile.top + 32,
     };
   });
-  const { x, y, ...rest } = await look();
-  assert.deepEqual(rest, { at: 'left', left: true, beside: false, standing: true, ground: true, clear: true, shown: false, fits: true });
-  await mouse(page, 'mouseMoved', x, y); await page.run(() => settle());
-  assert.equal((await look()).shown, true);
-  await mouse(page, 'mouseMoved', 400, 20); await page.run(() => settle());
-  assert.equal((await look()).shown, false);
+  // 常用窗口里在名言下面，矮窗口里在名言左边，都不让页面滚动。竖窗口里猫在页脚，页面本来就比窗口高。
+  for (const [width, height, place] of [[1920, 1080, '名言下面'], [1512, 855, '名言下面'], [1440, 830, '名言下面'], [1440, 829, '名言左边'], [1440, 780, '名言左边'], [1300, 890, '名言下面'], [1280, 800, '名言左边'], [900, 800, '名言左边'], [768, 1100, '名言下面'], [640, 900, '名言下面']]) {
+    await page.resize(width, height); await page.run(async () => { await pause(100); await settle(); });
+    const size = `${width}×${height}`;
+    const { left, place: now, fits, covered, height: tall } = await look();
+    assert.deepEqual({ left, now, fits, covered }, { left: true, now: place, fits: true, covered: false }, size);
+    if (width > height) assert.equal(tall, height, `${size} 多出了滚动条`);
+    // 收藏展开再收起，页面高度要回到原来。宽窗口都一样，只看一个。
+    if (width > height && width !== 1280) continue;
+    await page.run(async () => { pickCategory('all'); await settle(); });
+    const before = (await look()).height;
+    await page.run(async () => { $('bookmark-toggle').click(); await settle(); });
+    const open = await look();
+    assert.ok(open.height > before && open.left && open.place === place, `${size} 展开后 ${JSON.stringify(open)}`);
+    await page.run(async () => { $('bookmark-toggle').click(); await settle(); await pause(100); });
+    assert.equal((await look()).height, before, `${size} 收起后页面没有缩回来`);
+  }
+
+  for (const [width, height] of [[1512, 855], [1280, 800]]) {
+    await page.resize(width, height); await page.run(async () => { await pause(100); await settle(); });
+    const { x, y, shown } = await look();
+    assert.equal(shown, false);
+    for (const [move, on] of [[0, true], [160, true], [700, false]]) {
+      await mouse(page, 'mouseMoved', x + move, y); await page.run(() => settle());
+      assert.equal((await look()).shown, on, `${width}×${height} 往右移 ${move}`);
+      // 名言在牌子右边时让开，不从说明后面露出半截。
+      if (width === 1280) assert.equal(await page.run(() => getComputedStyle(document.querySelector('.m-quote')).clipPath), on ? 'inset(0px 0px 0px 100%)' : 'inset(0px)');
+    }
+  }
   await page.run(() => $('history-refresh').focus()); await page.press('Tab', 9); await page.run(() => settle());
   assert.equal((await look()).shown, true);
   const link = await page.run(() => [document.activeElement.href, document.activeElement.getAttribute('aria-label'), document.querySelector('.credit-note').textContent]);
   assert.equal(link[0], 'https://github.com/ricedebucat-glitch/h5-wallpapers');
   for (const text of link.slice(1)) for (const part of ['PROJECT CARBON · C06', 'RiceDebuCat', '改动后使用', '不可商用']) assert.ok(text.includes(part), `${text} 里没有 ${part}`);
 
-  await page.run(async () => { pickCategory('all'); $('bookmark-toggle').click(); await settle(); });
-  const open = await look();
-  assert.deepEqual([open.at, open.beside, open.standing, open.ground, open.clear, open.fits], ['cat', true, true, true, true, true]);
-  await page.run(async () => { $('bookmark-toggle').click(); await settle(); });
-  assert.equal((await look()).at, 'left');
-  await page.resize(700, 1000); await page.run(async () => { await pause(100); await settle(); });
-  const narrow = await look();
-  assert.deepEqual([narrow.at, narrow.standing, narrow.fits], ['cat', true, true]);
   await page.resize(500, 900); await page.run(() => pause(100));
   assert.equal(await page.run(() => $('cat-credit').hidden), true);
   await page.resize(1440, 900);
@@ -391,13 +457,19 @@ test('系统减少动态效果时不播任何动效，内容直接到位', async
   assert.deepEqual(page.errors, []);
 });
 
-test('动画播到一半时打开减少动态效果，不留下旧的收藏格', async () => {
+test('动画播到一半时打开减少动态效果，不留下旧的收藏格和空格，也不再滑动', async () => {
   const page = await openPage({ state: many });
-  for (const act of [() => search('知乎'), () => { $('search-input').value = ''; $('search-input').dispatchEvent(new Event('input')); $('edit-button').click(); document.querySelector('[aria-label^="编辑 "]').click(); $('delete-bookmark').click(); $('delete-bookmark').click(); }]) {
+  for (const [act, started] of [
+    [() => search('github 1'), () => document.querySelector('.is-filtering')],
+    [() => { $('search-input').value = ''; $('search-input').dispatchEvent(new Event('input')); $('edit-button').click(); document.querySelector('[aria-label^="编辑 "]').click(); $('delete-bookmark').click(); $('delete-bookmark').click(); }, () => document.querySelector('.is-removed')],
+  ]) {
     await page.run(act);
-    await page.wait(() => document.querySelectorAll('.is-closing, .is-removed').length > 0);
+    await page.wait(started);
     await page.media({ 'prefers-reduced-motion': 'reduce' });
-    assert.equal(await page.run(async () => { await pause(100); return document.querySelectorAll('.is-leaving').length; }), 0);
+    const filtering = await page.run(() => $('bookmark-grid').classList.contains('is-filtering'));
+    const moved = await page.run(async () => { const counts = await sample(700, () => document.querySelectorAll('.is-moving').length); return Math.max(...counts); });
+    assert.equal(await page.run(() => document.querySelectorAll('.is-leaving, .is-cut, .is-filtering').length), 0);
+    if (filtering) assert.equal(moved, 0);
     await page.media({});
     await page.run(() => settle());
   }

@@ -85,6 +85,8 @@ export function drawArt() {
 
   const name = catFor(root.dataset.theme);
   const visible = mode !== 'none' && loadCat(name).ready;
+  // 出处牌排在左栏里，会改变页面高度，要先于猫的位置。
+  figure.hidden = ground.hidden = credit.hidden = !visible;
   const corner = Math.min(48, W - R);
   const shapes = [[[L, T], [R + corner, T], [R, B], [L, B]]];
   let top;
@@ -109,23 +111,17 @@ export function drawArt() {
   }
 
   [...wedge.children].forEach((path, i) => path.setAttribute('d', shapes[i] ? outline(shapes[i]) : ''));
-  figure.hidden = ground.hidden = credit.hidden = !visible;
   if (!visible) { placeCarbon(null); return; }
   const width = tall * 16 / 15;
   Object.assign(figure.style, { top: `${top}px`, width: `${width}px`, height: `${tall}px` });
-  // 出处牌立在窗口左下角，和内容左边对齐，地线从它拉到猫脚下。收藏展开后那里有内容，就站回猫脚边。
-  const foot = top + tall;
-  const clear = pageBox('.workspace').bottom + 52 <= foot;
-  const plate = clear ? L : Math.max(mode === 'side' ? R + 12 : W * .42, W - width * .82 - 78);
-  credit.dataset.at = clear ? 'left' : 'cat';
-  Object.assign(credit.style, { left: `${plate}px`, top: `${foot - 64}px` });
-  credit.style.setProperty('--room', `${W - plate - 76}px`);
-  Object.assign(ground.style, { top: `${foot - 2}px`, width: `${W - plate}px` });
+  Object.assign(ground.style, { top: `${top + tall - 2}px`, width: `${width * .82}px` });
   if (image.getAttribute('src') !== catSource(name)) image.src = catSource(name);
   // 两只猫在图里的位置差一点，各自挪到眼睛对齐。
   image.style.left = name === 'graphite' ? '3.4375%' : '-4.0625%';
   placeCarbon({ mode, W, H, R, top, tall });
   if (mode === 'side') playArrival(R - SLOPE * T, W, document.body.scrollHeight);
+  // 猫在页脚时没有推开这一段，直接闪。
+  else if (arriving) { arriving = false; flash(); }
 }
 
 let queued = false;

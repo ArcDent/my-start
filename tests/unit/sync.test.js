@@ -62,12 +62,20 @@ test('concurrent local and remote edits require explicit resolution and recheck 
   assert.equal(f.code, 'conflict'); assert.equal(f.stored.state.note, 'newer remote');
   await f.sync.run('local'); assert.equal(f.stored.state.note, 'local');
 });
-test('edits made during upload stay dirty until a later upload', async () => {
+test('edits made during upload are uploaded right after it, or stay dirty when that fails', async () => {
   const f = fixture(); await f.sync.run(); f.edit('first');
-  f.duringPut(() => f.edit('second')); await f.sync.run();
-  assert.equal(f.sync.dirty, true); assert.equal(f.stored.state.note, 'first');
-  f.duringPut(null); await f.sync.run();
-  assert.equal(f.stored.state.note, 'second'); assert.equal(f.sync.dirty, false);
+  f.duringPut(() => { f.duringPut(null); f.edit('second'); }); await f.sync.run();
+  assert.equal(f.stored.state.note, 'second'); assert.equal(f.sync.dirty, false); assert.equal(f.code, 'synced');
+  f.edit('third');
+  f.duringPut(() => { f.offline(true); f.edit('fourth'); }); await f.sync.run();
+  assert.equal(f.stored.state.note, 'third'); assert.equal(f.sync.dirty, true); assert.equal(f.code, 'offline');
+});
+test('a server that stores something else is not uploaded to over and over', async () => {
+  const f = fixture(); await f.sync.run(); f.edit('mine');
+  let uploads = 0;
+  f.duringPut(() => { uploads += 1; if (uploads > 3) f.offline(true); f.stored.state.note = 'rewritten'; });
+  await f.sync.run();
+  assert.equal(uploads, 1); assert.equal(f.sync.dirty, true); assert.equal(f.code, 'pending');
 });
 test('metadata storage failure does not discard pending edits', async () => {
   const f = fixture({ failStorage: true }); await f.sync.run();
@@ -90,17 +98,17 @@ test('an older server that still fills in style and color neither conflicts nor 
 });
 
 // 两个标签页共用本地存储和排队用的锁，连同一台服务器。hold 让下一次指定的请求在服务器处理完后先别返回。
-function twoTabs() {
+function twoTabs(signal) {
   const state = createDefaultState();
   const local = { state, meta: { revision: 1, dirty: false } };
   let stored = { revision: 1, state, updatedAt: null };
   let queue = Promise.resolve();
   let held = null;
   const exclusive = (task) => { const turn = queue.then(task); queue = turn.catch(() => {}); return turn; };
-  const tab = () => {
+  const tab = (signal) => {
     const page = { codes: [] };
     const sync = createSync({
-      endpoint, exclusive, getState: () => local.state, hasLocal: () => true,
+      endpoint, exclusive, signal, active: () => !signal?.aborted, getState: () => local.state, hasLocal: () => true,
       applyRemote: (value) => { local.state = value; },
       readMeta: () => local.meta, writeMeta: (value) => { local.meta = structuredClone(value); },
       status: ({ code }) => { page.codes.push(code); },
@@ -116,7 +124,7 @@ function twoTabs() {
     return Object.assign(page, { sync, edit: (note) => { local.state = { ...local.state, note }; sync.markDirty(); } });
   };
   return {
-    a: tab(), b: tab(), local, get stored() { return stored; },
+    a: tab(signal), b: tab(), open: tab, local, get stored() { return stored; },
     remoteEdit: (note) => { stored = { revision: stored.revision + 1, state: { ...stored.state, note }, updatedAt: null }; },
     hold(method) {
       const gate = { method };
@@ -150,6 +158,48 @@ test('a late response cannot roll back what another tab has already synced', asy
   release(); await Promise.all([slow, fast]);
   assert.equal(f.local.state.note, 'newer'); assert.equal(f.stored.state.note, 'newer');
   assert.deepEqual(f.local.meta, { revision: 2, dirty: false });
+});
+// 清空地址会删掉同步记录；再连回同一台时地址没变，靠中止旧连接来区分。
+for (const [when, method] of [['its request is on the way', 'GET'], ['its upload is on the way', 'PUT']]) {
+  test(`a connection closed while ${when} neither overwrites later edits nor uploads them`, async () => {
+    const old = new AbortController();
+    const f = twoTabs(old.signal);
+    if (method === 'PUT') f.a.edit('before'); else f.remoteEdit('on server');
+    const { arrival, release } = f.hold(method);
+    const stale = f.a.sync.run(); await arrival;
+    const { stored } = f;
+    old.abort();
+    f.local.meta = null;
+    f.local.state = { ...f.local.state, note: 'after' };
+    const next = f.open();
+    const fresh = next.sync.run(); release();
+    await Promise.all([stale, fresh]);
+    assert.equal(f.local.state.note, 'after'); assert.equal(f.stored, stored);
+    assert.equal(next.codes.at(-1), 'conflict'); assert.deepEqual(f.a.codes, method === 'PUT' ? ['pending', 'syncing'] : ['syncing']);
+  });
+}
+test('a tab that has not yet heard about the reconnection asks instead of overwriting later edits', async () => {
+  const f = twoTabs();
+  f.remoteEdit('on server');
+  const { arrival, release } = f.hold('GET');
+  const stale = f.a.sync.run(); await arrival;
+  f.local.meta = null;
+  f.local.state = { ...f.local.state, note: 'after' };
+  release(); await stale;
+  assert.equal(f.local.state.note, 'after'); assert.equal(f.a.codes.at(-1), 'conflict');
+});
+test('a sync still waiting for its turn does not start after its connection is closed', async () => {
+  const old = new AbortController();
+  const f = twoTabs(old.signal);
+  const { arrival, release } = f.hold('GET');
+  const ahead = f.b.sync.run(); await arrival;
+  f.a.edit('private');
+  const queued = f.a.sync.run();
+  old.abort(); f.local.meta = { revision: 1, dirty: false }; release();
+  await ahead;
+  const { revision } = f.stored;
+  await queued;
+  assert.equal(f.stored.revision, revision); assert.deepEqual(f.a.codes, ['pending']);
 });
 test('both tabs uploading the same edit do not report a conflict or bump the version twice', async () => {
   const f = twoTabs();

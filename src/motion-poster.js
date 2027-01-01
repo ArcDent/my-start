@@ -30,7 +30,7 @@ export function captureGrid(grid, animated) {
 
 /* 把新格子放进表格并播放动效。kind 见 motion.js。
    换分组时原来的格子全部抹掉，整表重新上墨；打开页面时整表上墨，高度不动。
-   其余情况按网站一一对应，留下的格子挪到新位置，新出现的依次上墨，离开的向右抹掉，高度同时过渡；连续输入时每次都从当前位置接着动。
+   其余情况按网站一一对应，留下的格子挪到新位置，新出现的依次上墨，离开的向右抹掉，高度同时过渡。边搜边过滤见 motion-filter.js。
    进出编辑状态时，留下的格子不重新上墨，只划过一道墨线换掉格线。点「完成」回到收起状态后，等列表收拢了再让展开按钮在原位印出来，不跟着列表往上滑。 */
 export function playGrid(grid, before, tiles, kind) {
   const reruled = kind === 'edit' || kind === 'done';

@@ -58,7 +58,7 @@ const HELPERS = `
   window.playing = () => document.getAnimations().filter((animation) => animation.timeline === document.timeline);
   window.settle = async () => {
     const root = document.documentElement;
-    do { await frames2(); await Promise.all(playing().map((animation) => animation.finished.catch(() => {}))); } while (root.dataset.wipe || root.dataset.cut);
+    do { await frames2(); await Promise.all(playing().map((animation) => animation.finished.catch(() => {}))); } while (root.dataset.wipe || root.dataset.cut || $('bookmark-grid')?.classList.contains('is-filtering'));
   };
   // 只关心最终画面时用，动画直接跳到结尾。
   window.skipMotion = async () => {

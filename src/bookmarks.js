@@ -99,6 +99,7 @@ export function renderBookmarks(kind) {
   rollText($('bookmark-count'), view.category === 'all' && !searching ? String(state.bookmarks.length) : `${found.length} / ${state.bookmarks.length}`);
   const visible = searching || view.expanded || view.editing ? found : found.slice(0, COLLAPSED_COUNT);
   const tiles = visible.map(bookmarkTile);
+  if (searching) for (const tile of tiles) tile.classList.add('is-hit');
   if (!searching && (view.expanded || view.editing)) tiles.push(addTile());
   const current = searching ? 'all' : view.category;
   for (const button of $('categories').querySelectorAll('button')) {

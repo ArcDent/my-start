@@ -193,7 +193,7 @@ select { appearance: none; border-radius: 0; text-align: left; }
 .cat { position: absolute; right: 0; overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% 100%, 18% 100%); pointer-events: auto; }
 /* 放大一点，跟着鼠标挪的时候不露边。 */
 .cat img { position: absolute; top: 0; height: 100%; max-width: none; scale: 1.02; user-select: none; }
-.ground { position: absolute; right: 0; height: 2px; background: var(--fg); transition: width .34s var(--blade); }
+.ground { position: absolute; right: 0; height: 2px; background: var(--fg); }
 .carbon { position: absolute; }
 /* 闪光：三圈边框越扩越细，六道光刺出去再收成一条线。 */
 .spark { position: absolute; overflow: visible; visibility: hidden; }
@@ -208,12 +208,9 @@ select { appearance: none; border-radius: 0; text-align: left; }
 @keyframes ring { from { transform: scale(.06); stroke-width: 9px; } to { transform: scale(1); stroke-width: 0; } }
 @keyframes ray { from { transform: scale(0, 1); } 45% { transform: scale(1, 1); } to { transform: scale(1.1, 0); } }
 
-/* 出处牌：一格元素周期表，和按钮一样是 2 像素直角框，底边就是地线。指到时斜着填黑，再像页面标题那样往右推出一块带红刃的黑牌。 */
-.cat-credit { position: absolute; z-index: 1; color: var(--fg); animation: stand-left .34s var(--snap); }
-/* 换位置时从地线上重新立起来。名字不同，动画才会再播一次。 */
-.cat-credit[data-at="cat"] { animation-name: stand-cat; }
-@keyframes stand-left { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
-@keyframes stand-cat { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+/* 出处牌：一格元素周期表，和按钮一样是 2 像素直角框，排在左栏最后。指到时斜着填黑，再像页面标题那样往右推出一块带红刃的黑牌。 */
+.cat-credit { position: relative; z-index: 1; grid-row: 6; justify-self: start; margin-top: 32px; color: var(--fg); animation: stand .34s var(--snap); }
+@keyframes stand { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
 .cat-credit:focus-visible { outline-offset: 3px; }
 .credit-tile { position: relative; display: block; width: 64px; height: 64px; border: 2px solid var(--fg); background: linear-gradient(var(--slant), var(--fg) 49.9%, var(--bg) 50%) 100% 0 / 250% 100% no-repeat; font: 700 12px/1 var(--font-head); transition: background-position .3s var(--snap), color .12s .05s; }
 .credit-tile > * { position: absolute; font-style: normal; }
@@ -223,10 +220,10 @@ select { appearance: none; border-radius: 0; text-align: left; }
 :root[data-theme="dark"] .credit-tile em::before { content: "sp³"; }
 .credit-tile b { inset: 15px 0 auto; font-size: 30px; text-align: center; }
 .credit-tile span { inset: auto 0 4px; text-align: center; }
-.credit-note { position: absolute; top: 0; left: 62px; display: flex; flex-direction: column; justify-content: center; gap: 4px; width: max-content; max-width: var(--room); height: 64px; padding: 0 30px 0 32px; background: linear-gradient(101.3deg, transparent 11px, var(--accent) 11.5px 21px, transparent 21.5px 25px, var(--fg) 25.5px); color: var(--bg); font-size: 13px; font-weight: 500; line-height: 1.35; clip-path: polygon(0 0, 0 0, -13px 100%, -13px 100%); visibility: hidden; pointer-events: none; transition: clip-path .2s var(--shut), visibility 0s .2s; }
+.credit-note { position: absolute; top: 0; left: 62px; display: flex; flex-direction: column; justify-content: center; gap: 4px; width: max-content; height: 64px; padding: 0 30px 0 32px; background: linear-gradient(101.3deg, transparent 11px, var(--accent) 11.5px 21px, transparent 21.5px 25px, var(--fg) 25.5px); color: var(--bg); font-size: 13px; font-weight: 500; line-height: 1.35; clip-path: polygon(0 0, 0 0, -13px 100%, -13px 100%); visibility: hidden; pointer-events: none; transition: clip-path .2s var(--shut), visibility 0s .2s; }
 .credit-note b { font: 700 16px/1.2 var(--font-head); }
 .cat-credit:is(:hover, :focus-visible) .credit-tile { background-position: 0 0; color: var(--bg); }
-.cat-credit:is(:hover, :focus-visible) .credit-note { clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 100%, 0 100%); visibility: visible; transition: clip-path .36s var(--snap), visibility 0s; }
+.cat-credit:is(:hover, :focus-visible) .credit-note { clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 100%, 0 100%); visibility: visible; pointer-events: auto; transition: clip-path .36s var(--snap), visibility 0s; }
 
 /* 标题是一块黑牌，右边斜着切掉，后面跟一道红。字保持端正。指到时红的往外推一点。 */
 .wordmark { --cut: 20px; --tag: 38px; margin-right: 4px; }
@@ -244,7 +241,7 @@ select { appearance: none; border-radius: 0; text-align: left; }
 @starting-style { [data-live] :is(.storage-warning, .form-error, .import-confirmation) { height: 0; margin-block: 0; padding-block: 0; border-block-width: 0; } }
 
 /* 第一行：大时间占左边，秒数和问候贴着它的右边，一个对齐字顶，一个对齐字底。窗口再高一些，整列往下让一点。 */
-.workspace { --clock: clamp(112px, 16.7svh, 176px); display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; width: 720px; margin-left: var(--gutter); padding: calc(48px + clamp(0px, (100svh - 900px) * .4, 170px)) 0 36px; }
+.workspace { --clock: clamp(112px, 16.7svh, 176px); --gap: 24px; --tight: 300px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; width: 720px; margin-left: var(--gutter); padding: calc(48px + clamp(0px, (100svh - 900px) * .4, 170px)) 0 36px; }
 .workspace > * { grid-column: 1 / -1; }
 .m-clock { grid-area: 1 / 1; }
 .m-hero { grid-area: 1 / 2; align-self: end; margin-left: 18px; }
@@ -301,6 +298,18 @@ select { appearance: none; border-radius: 0; text-align: left; }
 /* 走位的格子是实心的块，盖得住底下的。 */
 .bookmark.is-moving { z-index: 2; background-color: var(--bg) !important; }
 .bookmark.is-leaving { position: absolute; pointer-events: none; }
+/* 边搜边过滤：底色斜着盖过来，格子切空；露出来时从同一个方向让开。匹配的左边竖起一道红，指到时变成墨色。 */
+.bookmark.is-cut { pointer-events: none; }
+.filter-break { display: none; }
+.bookmark:is(.is-cut, .is-back)::after { content: ""; position: absolute; inset: 0; background: var(--bg); clip-path: polygon(0 0, calc(100% + 12px) 0, 100% 100%, -12px 100%); pointer-events: none; }
+.bookmark.is-cut::after { animation: cut-over .18s var(--blade); }
+.bookmark.is-back::after { clip-path: polygon(calc(100% + 12px) 0, calc(100% + 12px) 0, 100% 100%, 100% 100%); animation: cut-away .18s var(--blade); }
+@keyframes cut-over { from { clip-path: polygon(0 0, 0 0, -12px 100%, -12px 100%); } }
+@keyframes cut-away { from { clip-path: polygon(0 0, calc(100% + 12px) 0, 100% 100%, -12px 100%); } }
+.bookmark.is-hit::before { content: ""; position: absolute; z-index: 1; inset: 0 auto 0 0; width: 5px; background: var(--accent); animation: raise .18s var(--snap); }
+.bookmark.was-hit::before { animation: none; }
+.bookmark.is-hit:hover::before { background: var(--fg); }
+@keyframes raise { from { transform: scaleY(0); } }
 /* 离开的上下合上；新来的两半闸板从中线往外收。闸板只是盖着，格子第一刻就能点。 */
 .bookmark.is-closing { animation: close .2s var(--shut) forwards; }
 @keyframes close { to { clip-path: inset(50% 0); } }
@@ -334,7 +343,7 @@ img.site-logo { filter: url(#ink); }
 .grid-foot { padding-top: 4px; }
 
 /* 最近只放图标，指到哪个，名称就出现在这一排的右边，位置固定，不推动别的东西。 */
-.m-recent { display: flex; align-items: center; column-gap: 12px; min-height: 0; margin-top: 24px; interpolate-size: allow-keywords; overflow: clip; transition: height .34s var(--blade), margin-top .34s var(--blade), display .34s allow-discrete; }
+.m-recent { display: flex; align-items: center; column-gap: 12px; min-height: 0; margin-top: var(--gap); interpolate-size: allow-keywords; overflow: clip; transition: height .34s var(--blade), margin-top .34s var(--blade), display .34s allow-discrete; }
 .is-focus .m-recent { display: none; height: 0; margin-top: 0; }
 @starting-style { [data-live] .m-recent { height: 0; margin-top: 0; } }
 .m-recent .text-button { order: 2; margin-left: auto; }
@@ -397,22 +406,34 @@ dialog[open]::backdrop { opacity: 1; }
 /* 有猫的窄一些的窗口：三列。 */
 @media (max-width: 1359px) {
   :root { --gutter: 64px; }
-  .workspace { width: 576px; }
+  .workspace { --tight: 325px; width: 576px; }
   .bookmark-grid { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 1199px) { :root { --gutter: 32px; } .bookmark { height: 48px; } }
 @media (max-width: 959px) { :root { --gutter: 24px; } .workspace { width: 532px; } .bookmark { height: 44px; } }
 
+/* 左栏最后是出处牌。窗口矮，名言下面放不下时，名言排到牌子右边，整栏不比没有牌子时高；推出说明时名言从左往右收走。 */
+:root[data-cat="side"] .workspace { padding-bottom: 24px; }
+@media (min-width: 1360px) and (max-height: 829px), (max-width: 1359px) and (max-height: 889px) {
+  :root[data-cat="side"] .workspace { --gap: clamp(8px, 41svh - var(--tight), 24px); padding-bottom: 10px; }
+  :root[data-cat="side"] .cat-credit { grid-row: 5; margin-top: var(--gap); }
+  :root[data-cat="side"] .m-quote { align-self: center; margin: var(--gap) 0 0 84px; clip-path: inset(0); transition: clip-path .2s var(--shut); }
+  :root[data-cat="side"] .m-quote:has(+ .cat-credit:is(:hover, :focus-visible)) { clip-path: inset(0 0 0 100%); transition: clip-path .36s var(--snap); }
+}
+
 /* 猫站到页脚右边：上面的内容放宽，最近和名言留在左下。 */
 :root[data-cat="footer"] .workspace { flex: 1; grid-template-rows: auto auto 1fr; width: min(calc(100% - 2 * var(--gutter)), 900px); }
-:root[data-cat="footer"] .m-nav { margin-bottom: calc(min(50vw, 460px) - 130px); }
+/* 正文一直铺到页脚，空白处要让给猫，不然点不到它。 */
+:root[data-cat="footer"] .workspace { pointer-events: none; }
+:root[data-cat="footer"] .workspace > * { pointer-events: auto; }
+:root[data-cat="footer"] .m-nav { margin-bottom: calc(min(50vw, 460px) - 174px); }
 :root[data-cat="footer"] :is(.m-recent, .m-quote) { width: 40%; }
 /* 红楔要占住这么高，最近只有一行，收起时也不能矮。这里没地方放名称，就放在图标下面。 */
-:root[data-cat="footer"] .m-recent { flex-wrap: wrap; align-content: start; min-height: 160px; }
+:root[data-cat="footer"] .m-recent { flex-wrap: wrap; align-content: start; min-height: 108px; }
 :root[data-cat="footer"] .m-recent .m-title { width: 100%; }
 :root[data-cat="footer"] .history-title { top: 100%; left: 0; }
 :root[data-cat="footer"] .is-focus .m-recent { min-height: 0; }
-:root[data-cat="footer"] .is-focus .m-nav { margin-bottom: calc(min(50vw, 460px) + 50px); }
+:root[data-cat="footer"] .is-focus .m-nav { margin-bottom: calc(min(50vw, 460px) - 46px); }
 /* 放不下猫的窗口。 */
 @media (max-width: 959px) { :root[data-cat="none"] .workspace { width: min(calc(100% - 2 * var(--gutter)), 720px); } }
 

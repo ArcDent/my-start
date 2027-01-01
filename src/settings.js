@@ -146,7 +146,10 @@ export function setupSettings() {
   $('settings-form').addEventListener('submit', submit);
   $('settings-dialog').addEventListener('close', close);
   for (const card of styleCards()) card.addEventListener('change', previewStyle);
-  subscribe(({ type }) => { if (type === 'replace' && $('settings-dialog').open) fields.refresh(currentValues()); });
+  const refresh = () => { if ($('settings-dialog').open) fields.refresh(currentValues()); };
+  subscribe(({ type }) => { if (type === 'replace') refresh(); });
+  // 服务器地址不在配置里，另一个标签页换了它，只有这个通知。
+  window.addEventListener('storage', refresh);
   $('export-button').addEventListener('click', exportBackup);
   $('import-button').addEventListener('click', () => $('import-file').click());
   $('import-file').addEventListener('change', readImport);

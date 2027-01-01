@@ -1,8 +1,9 @@
-/* 用脚本播放的动效，按页面风格分派：海报的在 motion-poster.js，构成主义的在 motion-constructivism.js。
+/* 用脚本播放的动效，按页面风格分派：海报的在 motion-poster.js，构成主义的在 motion-constructivism.js，边搜边过滤两套共用 motion-filter.js。
    两套都有的动作在这里选；只有构成主义才有的直接转出，它们在海报里只换内容、不播动画。
    系统开启「减少动态效果」时一律只留最终画面。 */
 import { isConstructivism } from './dom.js';
 import * as constructivism from './motion-constructivism.js';
+import { playFilter, stopFilter } from './motion-filter.js';
 import * as poster from './motion-poster.js';
 import { skipArrival } from './wedge.js';
 
@@ -17,10 +18,17 @@ const current = () => (isConstructivism() ? constructivism : poster);
      intro 打开页面   group 换分组      type 边搜边过滤   open 展开   shut 收起
      edit 进编辑      done 出编辑       add 新增或撤销移除    remove 移除   change 其他改动
    不传 kind 就停掉正在播的，直接换掉。 */
-export const captureGrid = (grid, kind) => current().captureGrid(grid, Boolean(kind) && !reduced.matches);
+export function captureGrid(grid, kind) {
+  const animated = Boolean(kind) && !reduced.matches;
+  if (kind === 'type' && animated) { current().captureGrid(grid, false); return playFilter; }
+  const before = current().captureGrid(grid, animated);
+  stopFilter(grid);
+  return before;
+}
 
 export function playGrid(grid, before, tiles, kind, direction) {
-  if (before) current().playGrid(grid, before, tiles, kind, direction);
+  if (before === playFilter) playFilter(grid, tiles);
+  else if (before) current().playGrid(grid, before, tiles, kind, direction);
   else grid.replaceChildren(...tiles);
 }
 
