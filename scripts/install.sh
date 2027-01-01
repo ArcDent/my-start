@@ -15,10 +15,13 @@ main() {
     download='下载失败，原来的版本没有动。'
     incomplete='下载的包不完整，原来的版本没有动。'
     foreign="$target 里不是导航页插件，没有动它。先把它挪走，再运行一次。"
-    replace='替换文件失败，已恢复原来的版本。'
+    source="$target 里是导航页的源码，没有动它。先把它挪走，再运行一次。"
     tmp=$(mktemp -d "$HOME/.my-start.XXXXXX") || fail "$download"
     trap '
-        if [ -d "$tmp/old" ] && [ ! -e "$target" ]; then mv "$tmp/old" "$target" || exit 1; fi
+        if [ -d "$tmp/old" ] && [ ! -e "$target" ]; then
+            mv "$tmp/old" "$target" || { echo "原来的版本没能放回去，它在 $tmp/old，改名成 $target 就能恢复。" >&2; exit 1; }
+            echo "已恢复原来的版本。" >&2
+        fi
         rm -rf "$tmp"
     ' EXIT
     trap 'exit 1' HUP INT TERM
@@ -34,11 +37,13 @@ main() {
         entries=$(ls -Aq "$target") || fail "$foreign"
         if [ -n "$entries" ]; then
             case "$(field "$target" name)" in 'My Start · '*) ;; *) fail "$foreign" ;; esac
+            # 安装包里没有 package.json，有就是克隆或下载的源码，里面可能有没提交的改动。
+            [ ! -e "$target/package.json" ] && [ ! -e "$target/.git" ] || fail "$source"
             old=$(field "$target" version)
         fi
-        mv "$target" "$tmp/old" || fail "$replace"
+        mv "$target" "$tmp/old" || fail '替换文件失败，原来的版本没有动。'
     fi
-    mv "$tmp/new" "$target" || fail "$replace"
+    mv "$tmp/new" "$target" || fail '替换文件失败。'
 
     if [ -z "$old" ]; then
         cat <<EOF
