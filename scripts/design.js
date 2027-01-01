@@ -17,6 +17,7 @@ export function buildDesign() {
   html = replaceOnce(html, '<!doctype html>\n', '<!doctype html>\n<!-- 样式稿，由 npm run design 从正式页面生成，不要手改。 -->\n');
   html = replaceOnce(html, 'href="styles/picker.css"', 'href="../styles/picker.css"');
   html = replaceOnce(html, 'href="favicon.svg"', 'href="../favicon.svg"');
+  for (const cat of ['graphite', 'diamond']) html = replaceOnce(html, `src="art/${cat}.webp"`, `src="../art/${cat}.webp"`);
   html = replaceOnce(html, 'src="src/first-style.js"', 'src="first-style.js"');
   html = replaceOnce(html, 'src="src/main.js" type="module"', 'src="app.js" defer');
   const { outputFiles: [bundle] } = buildSync({

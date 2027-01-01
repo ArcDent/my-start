@@ -3,6 +3,7 @@
    side    猫贴着首屏右下角，红楔从搜索框张开，垫在它的头和肩后面；
    footer  窄而高的窗口，猫站在页脚右边，头后面另有一小块红；
    none    放不下猫，红色只在搜索框右端留一个斜角。 */
+import { flash, placeCarbon } from './carbon.js';
 import { $, isConstructivism } from './dom.js';
 
 const root = document.documentElement;
@@ -11,7 +12,8 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const SLOPE = .2;
 
 const art = $('style-art');
-const [wedge, figure, ground] = art.children;
+const [wedge, , figure, ground] = art.children;
+const credit = $('cat-credit');
 const image = figure.firstElementChild;
 
 /* ---------- 猫图 ---------- */
@@ -35,8 +37,9 @@ function loadCat(name) {
 export const catReady = (theme) => Promise.race([loadCat(catFor(theme)).done, new Promise((resolve) => setTimeout(resolve, 100))]);
 
 /* ---------- 打开页面 ----------
-   红楔的斜展部分、猫和地线共用一条斜边，从搜索右端推到窗口右边。只演一次；猫图来得太晚就不演。 */
+   红楔的斜展部分、猫和地线共用一条斜边，从搜索右端推到窗口右边，推到头闪一下。只演一次；猫图来得太晚就不演。 */
 let arriving = !reduced.matches;
+let skipped = false;
 setTimeout(() => { if (!art.classList.contains('is-arriving')) arriving = false; }, 500);
 
 function playArrival(from, to, height) {
@@ -46,11 +49,12 @@ function playArrival(from, to, height) {
   art.style.setProperty('--to', `${to}px`);
   art.style.setProperty('--lean', `${SLOPE * height}px`);
   art.classList.add('is-arriving');
-  Promise.allSettled(art.getAnimations().map(({ finished }) => finished)).then(() => art.classList.remove('is-arriving'));
+  Promise.allSettled(art.getAnimations().map(({ finished }) => finished)).then(() => { art.classList.remove('is-arriving'); if (!skipped) flash(); });
 }
 
 export function skipArrival() {
   arriving = false;
+  skipped = true;
   for (const animation of art.getAnimations()) animation.finish();
 }
 
@@ -66,7 +70,7 @@ function pageBox(selector) {
 const outline = (points) => `M${points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L')}Z`;
 
 export function drawArt() {
-  if (!isConstructivism()) { delete root.dataset.cat; return; }
+  if (!isConstructivism()) { delete root.dataset.cat; placeCarbon(null); return; }
   const W = root.clientWidth;
   const H = innerHeight;
   const { left: L, right: R, top: T, bottom: B } = pageBox('.m-search');
@@ -105,14 +109,22 @@ export function drawArt() {
   }
 
   [...wedge.children].forEach((path, i) => path.setAttribute('d', shapes[i] ? outline(shapes[i]) : ''));
-  figure.hidden = ground.hidden = !visible;
-  if (!visible) return;
+  figure.hidden = ground.hidden = credit.hidden = !visible;
+  if (!visible) { placeCarbon(null); return; }
   const width = tall * 16 / 15;
   Object.assign(figure.style, { top: `${top}px`, width: `${width}px`, height: `${tall}px` });
-  Object.assign(ground.style, { top: `${top + tall - 2}px`, width: `${width * .82}px` });
+  // 出处牌立在窗口左下角，和内容左边对齐，地线从它拉到猫脚下。收藏展开后那里有内容，就站回猫脚边。
+  const foot = top + tall;
+  const clear = pageBox('.workspace').bottom + 52 <= foot;
+  const plate = clear ? L : Math.max(mode === 'side' ? R + 12 : W * .42, W - width * .82 - 78);
+  credit.dataset.at = clear ? 'left' : 'cat';
+  Object.assign(credit.style, { left: `${plate}px`, top: `${foot - 64}px` });
+  credit.style.setProperty('--room', `${W - plate - 76}px`);
+  Object.assign(ground.style, { top: `${foot - 2}px`, width: `${W - plate}px` });
   if (image.getAttribute('src') !== catSource(name)) image.src = catSource(name);
   // 两只猫在图里的位置差一点，各自挪到眼睛对齐。
   image.style.left = name === 'graphite' ? '3.4375%' : '-4.0625%';
+  placeCarbon({ mode, W, H, R, top, tall });
   if (mode === 'side') playArrival(R - SLOPE * T, W, document.body.scrollHeight);
 }
 

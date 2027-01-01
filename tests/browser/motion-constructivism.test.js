@@ -27,6 +27,11 @@ async function openPage(options = {}) {
   await page.run(() => settle());
   return page;
 }
+const pickStyle = async (page, style) => {
+  await page.run((name) => { $('settings-button').click(); document.querySelector(`.style-card input[value="${name}"]`).click(); $('settings-form').requestSubmit(); }, style);
+  await page.wait((name) => document.documentElement.dataset.style === name && !document.documentElement.dataset.cut, style);
+  await page.run(() => settle());
+};
 const finish = async (page) => {
   assert.equal(await page.run(async () => { await settle(); return leftovers(); }), 0, '留下了残影');
   const longest = await page.run(() => window.longest);
@@ -175,7 +180,7 @@ test('搜索框、时钟、弹窗、提示条、专注和刷新都看得到过�
     $('settings-dialog').close(); await note('关上弹窗', 240, style('#settings-dialog', 'clipPath'));
     $('history-refresh').click(); await pause(30);
     await note('刷新最近', 480, () => [...document.querySelectorAll('#history-list .site-logo')].map((logo) => getComputedStyle(logo).clipPath));
-    $('focus-button').click(); await note('专注', 340, () => height('.m-recent')); seen.hidden = getComputedStyle(document.querySelector('.m-recent')).display;
+    $('focus-button').click(); await note('专注', 340, () => height('.m-recent')); await settle(); seen.hidden = getComputedStyle(document.querySelector('.m-recent')).display;
     $('focus-button').click(); await note('退出专注', 340, () => height('.m-recent'));
     $('search-engine').value = 'bing'; $('search-engine').dispatchEvent(new Event('change')); await note('换引擎', 240, () => getComputedStyle(document.querySelector('#search-engine selectedcontent')).clipPath);
     return seen;
@@ -227,6 +232,108 @@ test('换深浅色是一道斜刃横切，方向相反，猫跟着换；换风�
     await pause(900); await settle();
     return [saved().preferences.theme, document.documentElement.dataset.theme, document.documentElement.dataset.cut ?? null];
   }), ['dark', 'dark', null]);
+  await finish(page);
+});
+
+// 数猫身边那块画布重画了几次，再把画面压成一个字符串，好比较动没动。
+const CARBON = `
+  window.drawn = 0;
+  { const { clearRect } = CanvasRenderingContext2D.prototype; CanvasRenderingContext2D.prototype.clearRect = function (...box) { if (this.canvas.className === 'carbon') drawn += 1; clearRect.apply(this, box); }; }
+  window.drawnIn = async (ms) => { const before = drawn; await pause(ms); return drawn - before; };
+  window.carbon = () => document.querySelector('.carbon');
+`;
+const mouse = (page, type, x, y) => page.call('Input.dispatchMouseEvent', { type, x, y, ...(type === 'mouseMoved' ? {} : { button: 'left', clickCount: 1 }) });
+
+test('猫身边的图形一直在动，一秒约三十次；换深浅色和窗口大小时跟着换，不该动的时候停住', async () => {
+  const page = await openPage({ state: many, script: CARBON });
+  const moving = await page.run(async () => { await pause(300); const first = carbon().toDataURL(); return [await drawnIn(1000), carbon().toDataURL() !== first]; });
+  assert.ok(moving[0] >= 15 && moving[0] <= 32 && moving[1], JSON.stringify(moving));
+
+  // 猫跟着鼠标往反方向挪。
+  const shift = () => page.run(() => parseFloat(document.querySelector('.cat img').style.translate));
+  await mouse(page, 'mouseMoved', 1430, 450); await page.run(() => pause(700));
+  const right = await shift();
+  await mouse(page, 'mouseMoved', 10, 450); await page.run(() => pause(700));
+  assert.ok(right < -3 && await shift() > 3, `${right}`);
+
+  // 画布上最常见的颜色是墨色，深浅色各不相同。
+  const ink = () => page.run(() => { const { width, height } = carbon(); const { data } = carbon().getContext('2d').getImageData(0, 0, width, height); const counts = {}; for (let i = 0; i < data.length; i += 4) if (data[i + 3] === 255) { const key = data.slice(i, i + 3).join(); counts[key] = (counts[key] ?? 0) + 1; } return Object.keys(counts); });
+  assert.ok((await ink()).includes('20,20,20'));
+  await page.run(async () => { $('theme-button').click(); await pause(900); await settle(); });
+  const dark = await ink();
+  assert.ok(dark.includes('242,237,227') && !dark.includes('20,20,20'));
+  const width = () => page.run(() => carbon().getBoundingClientRect().width);
+  const wide = await width();
+  await page.resize(1200, 800); await page.run(() => pause(200));
+  assert.ok(await width() < wide);
+  await page.resize(1440, 900); await page.run(() => pause(200));
+
+  // 展开后滚到最下面，画布不在屏幕里。
+  assert.equal(await page.run(async () => { pickCategory('all'); $('bookmark-toggle').click(); await settle(); scrollTo(0, 1e6); await pause(100); const count = await drawnIn(400); scrollTo(0, 0); return count; }), 0);
+  assert.ok(await page.run(() => drawnIn(400)) > 5);
+  await page.media({ 'prefers-reduced-motion': 'reduce' });
+  assert.equal(await page.run(async () => { await pause(100); return drawnIn(400); }), 0);
+  assert.ok((await ink()).length > 0, '减少动态时应该留一张静止的');
+  await page.media({});
+  await pickStyle(page, 'poster');
+  assert.deepEqual(await page.run(async () => [carbon().hidden, await drawnIn(400)]), [true, 0]);
+  assert.deepEqual(page.errors, []);
+});
+
+test('打开页面后闪一次，点猫再闪，点左边的内容不闪；按键跳过入场就不闪', async () => {
+  const page = await browser.open({ style: 'constructivism', script: SAMPLE + WATCH_LONGEST });
+  const flashing = () => page.run(() => document.querySelector('.spark').classList.contains('is-flashing'));
+  await page.wait(() => document.querySelector('.spark').classList.contains('is-flashing'));
+  await page.run(() => settle());
+  assert.equal(await flashing(), false);
+  for (const [x, y, lit] of [[1200, 700, true], [300, 760, false]]) {
+    await mouse(page, 'mousePressed', x, y); await mouse(page, 'mouseReleased', x, y);
+    assert.equal(await flashing(), lit, `点 ${x},${y}`);
+    await page.run(() => settle());
+  }
+  await finish(page);
+
+  const hurried = await browser.open({ style: 'constructivism' });
+  await hurried.wait(() => $('style-art').classList.contains('is-arriving'));
+  await hurried.press('Shift');
+  assert.equal(await hurried.run(async () => { await pause(300); return document.querySelector('.spark').classList.contains('is-flashing'); }), false);
+});
+
+test('出处牌在左下角，指到和键盘选中都推出说明；左下角有内容时站到猫脚边', async () => {
+  const page = await openPage({ state: many });
+  const look = () => page.run(() => {
+    const [tile, note, search, cat, ground, words] = ['.credit-tile', '.credit-note', '.m-search', '.cat', '.ground', '.workspace'].map((selector) => document.querySelector(selector).getBoundingClientRect());
+    const near = (a, b) => Math.abs(a - b) < 1;
+    return {
+      at: $('cat-credit').dataset.at, left: near(tile.left, search.left), beside: tile.left > search.right, standing: near(tile.bottom, cat.bottom), ground: near(ground.left, tile.left) && near(ground.right, innerWidth),
+      clear: tile.top > words.bottom || tile.left > words.right, shown: getComputedStyle(document.querySelector('.credit-note')).visibility === 'visible', fits: note.right <= innerWidth, x: tile.left + 32, y: tile.top + 32,
+    };
+  });
+  const { x, y, ...rest } = await look();
+  assert.deepEqual(rest, { at: 'left', left: true, beside: false, standing: true, ground: true, clear: true, shown: false, fits: true });
+  await mouse(page, 'mouseMoved', x, y); await page.run(() => settle());
+  assert.equal((await look()).shown, true);
+  await mouse(page, 'mouseMoved', 400, 20); await page.run(() => settle());
+  assert.equal((await look()).shown, false);
+  await page.run(() => $('history-refresh').focus()); await page.press('Tab', 9); await page.run(() => settle());
+  assert.equal((await look()).shown, true);
+  const link = await page.run(() => [document.activeElement.href, document.activeElement.getAttribute('aria-label'), document.querySelector('.credit-note').textContent]);
+  assert.equal(link[0], 'https://github.com/ricedebucat-glitch/h5-wallpapers');
+  for (const text of link.slice(1)) for (const part of ['PROJECT CARBON · C06', 'RiceDebuCat', '改动后使用', '不可商用']) assert.ok(text.includes(part), `${text} 里没有 ${part}`);
+
+  await page.run(async () => { pickCategory('all'); $('bookmark-toggle').click(); await settle(); });
+  const open = await look();
+  assert.deepEqual([open.at, open.beside, open.standing, open.ground, open.clear, open.fits], ['cat', true, true, true, true, true]);
+  await page.run(async () => { $('bookmark-toggle').click(); await settle(); });
+  assert.equal((await look()).at, 'left');
+  await page.resize(700, 1000); await page.run(async () => { await pause(100); await settle(); });
+  const narrow = await look();
+  assert.deepEqual([narrow.at, narrow.standing, narrow.fits], ['cat', true, true]);
+  await page.resize(500, 900); await page.run(() => pause(100));
+  assert.equal(await page.run(() => $('cat-credit').hidden), true);
+  await page.resize(1440, 900);
+  await pickStyle(page, 'poster');
+  assert.equal(await page.run(() => $('cat-credit').checkVisibility()), false);
   await finish(page);
 });
 

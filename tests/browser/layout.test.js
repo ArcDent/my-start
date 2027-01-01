@@ -82,8 +82,8 @@ async function constructivismProblems(dark) {
     while (walker.nextNode()) {
       const node = walker.currentNode;
       const parent = node.parentElement;
-      // 盖在分组上的反色标签是复制品；「最近」的名称指到才出现。
-      if (!node.data.trim() || !parent.checkVisibility({ visibilityProperty: true }) || parent.closest('.tab-block, .roll-out, .history-title, .sr-only, h1, option, noscript')) continue;
+      // 盖在分组上的反色标签是复制品；「最近」的名称指到才出现；缩略图里的字是画的一部分。
+      if (!node.data.trim() || !parent.checkVisibility({ visibilityProperty: true }) || parent.closest('.tab-block, .roll-out, .history-title, .sr-only, h1, option, noscript, .mini')) continue;
       if (scope === document.body && parent.closest('dialog, .toast')) continue;
       const range = document.createRange();
       range.selectNodeContents(node);
@@ -150,6 +150,11 @@ async function constructivismProblems(dark) {
         check(!(y > cat.top && y < cat.bottom && x > edge), `「${text}」压到猫`);
         check(!onWedge(x, y), `「${text}」压到红楔`);
       }
+    }
+    // 一直在动的图形和出处牌都不压字。
+    for (const [name, selector] of [['猫身边的图形', '.carbon'], ['出处牌', '.credit-tile']]) {
+      const area = box(selector);
+      for (const { parent, text, left, right, top, bottom } of words) check(parent.closest('.cat-credit') || right <= area.left || left >= area.right || bottom <= area.top || top >= area.bottom, `${name}压到「${text}」`);
     }
     // 头顶和耳尖的几个点都要落在红色上，不然深色的耳朵看不见。
     const head = dark ? [[.5, .092], [.6, .018], [.65, .048], [.72, .12]] : [[.45, .093], [.55, .031], [.65, .043], [.7, .104]];

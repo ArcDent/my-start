@@ -41,6 +41,29 @@ test('点缩略图马上预览，不保存就换回去，保存后一直生效',
   assert.deepEqual(page.errors, []);
 });
 
+test('缩略图并排占满一行，方向键能换；没打开设置时不加载里面的猫', async () => {
+  for (const [width, theme] of [[1440, 'light'], [400, 'dark']]) {
+    const page = await browser.open({ width });
+    await page.media({ 'prefers-color-scheme': theme });
+    await page.run(async () => { $('settings-button').click(); $('setting-theme').value = 'auto'; $('settings-form').requestSubmit(); await settle(); });
+    await page.load();
+    const cats = () => page.run(() => [...document.querySelectorAll('.mini-cat img')].filter((image) => image.naturalWidth).map((image) => image.getAttribute('src')));
+    assert.deepEqual(await cats(), []);
+    const layout = await page.run(async () => {
+      $('settings-button').click(); await settle();
+      const [row, ...cards] = ['.style-picker', '.look-poster', '.look-constructivism'].map((selector) => document.querySelector(selector).getBoundingClientRect());
+      return [cards[0].top === cards[1].top, Math.round(cards[0].left - row.left), Math.round(row.right - cards[1].right), [...document.querySelectorAll('.style-name')].map((name) => name.textContent).join()];
+    });
+    assert.deepEqual(layout, [true, 0, 0, '海报,CARBON猫猫']);
+    await page.wait(() => [...document.querySelectorAll('.mini-cat img')].some((image) => image.naturalWidth));
+    assert.deepEqual(await cats(), [theme === 'dark' ? 'art/diamond.webp' : 'art/graphite.webp']);
+    await page.run(() => document.querySelector('.style-card input:checked').focus());
+    await page.press('ArrowRight', 39);
+    await showing(page, 'constructivism');
+    assert.deepEqual(page.errors, []);
+  }
+});
+
 test('风格不进配置，也不进导出的备份', async () => {
   const page = await browser.open({ style: 'constructivism' });
   const exported = await page.run(async () => {

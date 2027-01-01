@@ -19,3 +19,6 @@ dist/
 
 # 只给自己看的交接记录
 /HANDOFF.md
+
+# 猫的原作仓库，只在本机参考
+/design/clone/

@@ -2,6 +2,7 @@
 import { openBookmarkForm, setupBookmarkForm } from './bookmark-form.js';
 import { renderBookmarks, setupBookmarks } from './bookmarks.js';
 import { setupCategoryForm } from './category-form.js';
+import { setupCarbon } from './carbon.js';
 import { setupClock } from './clock.js';
 import { setupDialogs } from './dialogs.js';
 import { $ } from './dom.js';
@@ -38,6 +39,7 @@ setupCategoryForm();
 setupSettings();
 setupHistory();
 setupWedge();
+setupCarbon();
 allowClicksDuringCut();
 
 loadState();

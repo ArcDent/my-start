@@ -13,8 +13,8 @@
 | `shared/state.js` | 数据定义和校验，扩展和同步服务共用 |
 | `server/index.js` | 同步服务，部署方法见 [DEPLOY.md](../DEPLOY.md) |
 | `design/` | 样式稿，双击 `design/index.html` 就能看，由命令生成 |
-| `design/ui-mockup/` | Carbon猫猫定稿时的手写样式稿，`npm run design` 不会更新它 |
-| `art/` | Carbon猫猫用的猫图，来源和许可见 [art/SOURCES.md](../art/SOURCES.md) |
+| `design/ui-mockup/` | CARBON猫猫第一次定稿时的手写样式稿，`npm run design` 不会更新它，里面没有后来加的元素牌和猫身后的动画 |
+| `art/` | CARBON猫猫用的猫图，来源和许可见 [art/SOURCES.md](../art/SOURCES.md) |
 | `docs/adr/` | 定下来的设计决定和原因 |
 | `vendor/`、`icons/` | 随项目分发的拼音库和品牌图标，来源见 [icons/SOURCES.md](../icons/SOURCES.md) |
 | `scripts/install.sh`、`scripts/install.ps1` | macOS、Linux 和 Windows 的安装与更新脚本 |

@@ -16,26 +16,26 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/hero.webp" width="100%" alt="在设置里点一下 Carbon猫猫，蓝色海报被一道红边斜着切开，换成红黑配色和一只猫，再点右上角按钮切到深色，猫也换了一只">
+  <img src="docs/images/hero.webp" width="100%" alt="在设置里点一下 CARBON猫猫，蓝色海报被一道红边斜着切开，换成红黑配色和一只猫，再点右上角按钮切到深色，猫也换了一只">
 </p>
 
 ## 两套风格
 
 - 海报像一张单色印刷品，只用一种油墨，时钟下面的刻度尺每秒走一格。
-- Carbon猫猫把红色从搜索框一直铺到猫身后，浅色和深色是两只不同的猫。
+- CARBON猫猫把红色从搜索框一直铺到猫身后，浅色和深色是两只不同的猫。猫身后有一颗慢慢转的晶体，浅色是 C60，深色是金刚石，点一下猫会闪光。
 
 <table>
   <tr>
     <th width="50%">海报（默认）</th>
-    <th width="50%">Carbon猫猫</th>
+    <th width="50%">CARBON猫猫</th>
   </tr>
   <tr>
     <td><img src="docs/images/poster-light.webp" alt="海报风格，浅色：米白纸上印着蓝色的时钟、搜索和收藏"></td>
-    <td><img src="docs/images/cat-light.webp" alt="Carbon猫猫风格，浅色：左边是收藏，右边是黑衣的猫"></td>
+    <td><img src="docs/images/cat-light.webp" alt="CARBON猫猫风格，浅色：左边是收藏，右边是黑衣的猫"></td>
   </tr>
   <tr>
     <td><img src="docs/images/poster-dark.webp" alt="海报风格，深色：深蓝底配浅蓝字"></td>
-    <td><img src="docs/images/cat-dark.webp" alt="Carbon猫猫风格，深色：换成穿白色外套的猫"></td>
+    <td><img src="docs/images/cat-dark.webp" alt="CARBON猫猫风格，深色：换成穿白色外套的猫"></td>
   </tr>
 </table>
 
@@ -80,7 +80,7 @@
     </td>
     <td valign="top">
       <b>刚去过的，就在手边</b><br>
-      「最近」列出你最近访问过的 5 个收藏。海报直接写名称，Carbon猫猫只放图标，指到时才显示名称。<br><br>
+      「最近」列出你最近访问过的 5 个收藏。海报直接写名称，CARBON猫猫只放图标，指到时才显示名称。<br><br>
       <img src="docs/images/recent.webp" alt="鼠标依次指到最近的五个图标，旁边显示网站名称">
     </td>
   </tr>
@@ -91,7 +91,7 @@
 左边这台把标题改成「摸鱼指挥部」，切到右边那台，标题已经跟着变了。收藏、分组和设置都会同步，页面风格各用各的。
 
 <p align="center">
-  <img src="docs/images/sync.webp" width="100%" alt="左边的海报风格改了页面标题并保存，右边的 Carbon猫猫随后显示同样的标题">
+  <img src="docs/images/sync.webp" width="100%" alt="左边的海报风格改了页面标题并保存，右边的 CARBON猫猫随后显示同样的标题">
 </p>
 
 1. 在自己的服务器上用 Docker 跑起同步服务，步骤见 [DEPLOY.md](DEPLOY.md)。
@@ -148,7 +148,7 @@ Chrome 不允许商店以外的扩展自动加载，所以第一次要手动来�
 | 页面风格 | 在设置最上面换，只对这台电脑的这个浏览器有效，不同步，也不进备份。 |
 | 标题和时钟 | 在设置里改标题、改时区，或者关掉秒数。 |
 | 备份 | 在设置里导出和导入收藏、分组和设置，文件上限 1 MB。导入前会先确认，导入后、有别的改动之前可以撤销。 |
-| 动画 | 系统开启「减少动态效果」时全部不播。 |
+| 动画 | 系统开启「减少动态效果」时全部不播，猫身后的晶体也停住。切到别的标签页时，晶体会自己停下，不耗电。 |
 
 ## 常见问题
 
@@ -177,10 +177,10 @@ Chrome 的无痕窗口不支持替换新标签页。
 
 ## 致谢与许可
 
-Carbon猫猫里的两只猫来自 [RiceDebuCat](https://github.com/ricedebucat-glitch) 的作品「PROJECT CARBON · C06」，谢谢作者公开分享。
+CARBON猫猫里的两只猫来自 [RiceDebuCat](https://github.com/ricedebucat-glitch) 的作品「PROJECT CARBON · C06」，谢谢作者公开分享。
 
 - **原作**：[h5-wallpapers](https://github.com/ricedebucat-glitch/h5-wallpapers) 仓库的 `carbon-c06/` 目录。本项目用的是 Steam 创意工坊的版本，名为「[GEMINI 4 // PROJECT CARBON C-06 临界态](https://steamcommunity.com/sharedfiles/filedetails/?id=3851058001)」。
-- **改动**：取出人物，去掉背景和边缘的紫色，裁切后压成 WebP。浅色外观用 `art/graphite.webp`，深色外观用 `art/diamond.webp`，详见 [art/SOURCES.md](art/SOURCES.md)。
+- **改动**：取出人物，去掉背景和边缘的紫色，裁切后压成 WebP。浅色外观用 `art/graphite.webp`，深色外观用 `art/diamond.webp`，详见 [art/SOURCES.md](art/SOURCES.md)。猫身后的晶体、飘带和闪光参考原作的代码改写。
 - **许可**：原作和改动后的图片都是 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，所以带着它们的安装包和本页的截图也不能商用。
 
 ArcDent 写的代码、样式和文档也按 [CC BY-NC 4.0](LICENSE) 发布。你可以使用、修改和分享，但要署名、注明来源，并且不能商用。
