@@ -1,0 +1,83 @@
+{
+  "retrieved": "2026-09-14",
+  "icons": [
+    {
+      "file": "github.svg",
+      "source": "https://api.iconify.design/logos/github-icon.svg",
+      "sha256": "a9ada07f4c03f8043996b95cc7ce6eea8beb66b4dc840c4e1e3a94eb311a8a51"
+    },
+    {
+      "file": "gemini.svg",
+      "source": "https://api.iconify.design/logos/google-gemini-icon.svg",
+      "sha256": "06c33ce7ebbf34134c6289ea88f40edaf5cb5919b8671d2725c8ffb84f0e2f01"
+    },
+    {
+      "file": "zhihu.svg",
+      "source": "https://api.iconify.design/simple-icons/zhihu.svg",
+      "sha256": "1a3cb868ee65b62f6346636559cd7e35e5e6649fe2d48ca83838fe4a45943447"
+    },
+    {
+      "file": "chatgpt.svg",
+      "source": "https://api.iconify.design/logos/openai-icon.svg",
+      "sha256": "d6e0d66ee39d84369cc686aafb9cb9402211568cac011329a6a7d09318c2b103"
+    },
+    {
+      "file": "bilibili.svg",
+      "source": "https://api.iconify.design/simple-icons/bilibili.svg",
+      "sha256": "746a6b3911cf053a07d39d8c28f2bf0fe497dd9694a5c9cf8719c091e2ec73d2"
+    },
+    {
+      "file": "x.svg",
+      "source": "https://api.iconify.design/simple-icons/x.svg",
+      "sha256": "3a93d18671b40f5f38aaee108ecc596c2650a4665f9f6ba61091915a2ebb790a"
+    },
+    {
+      "file": "youtube.svg",
+      "source": "https://api.iconify.design/logos/youtube-icon.svg",
+      "sha256": "6840c72f38269d6869393d7858d79f6b8f4f817563c7a9f5bddfacee1b54786f"
+    },
+    {
+      "file": "notion.svg",
+      "source": "https://api.iconify.design/logos/notion-icon.svg",
+      "sha256": "9c5a3a6da61497e33401e267635b77c3adc250d9a3118e6d561b1c444dd4bfd8"
+    },
+    {
+      "file": "claude.svg",
+      "source": "https://api.iconify.design/logos/claude-icon.svg",
+      "sha256": "b7d9b95960bc616b819991b8850c3a7d14613a22c04538db733860f74b683b4e"
+    },
+    {
+      "file": "figma.svg",
+      "source": "https://api.iconify.design/logos/figma.svg",
+      "sha256": "2d4c499b647e1521e15ce249d8dbd927a9c5532fa38da091f73d0a0b8c7ff2bd"
+    },
+    {
+      "file": "xiaohongshu.svg",
+      "source": "https://api.iconify.design/simple-icons/xiaohongshu.svg",
+      "sha256": "70bdc9e7e8eb5814f498cbdb3f4c409911610914446d23dd2a0931fc50c3eee9"
+    },
+    {
+      "file": "deepl.svg",
+      "source": "https://api.iconify.design/simple-icons/deepl.svg",
+      "sha256": "b104b8eb160282d631860ff2afdf5126d38f16e9206dcaf192ea5da1e8bba1cf"
+    },
+    {
+      "file": "linux.svg",
+      "source": "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=http://linux.do&size=128",
+      "sha256": "c10a37454e722790d7c1782aa9d33eee39341dbf713c63b2d25aaa533dcde553",
+      "raster_size": [
+        128,
+        128
+      ]
+    },
+    {
+      "file": "nodeseek.svg",
+      "source": "https://www.nodeseek.com/static/image/favicon/android-chrome-512x512.png",
+      "sha256": "f57e3bf75dbb00afb784a98f924c63efea9491685724596fd9ff84a0ad6fe5ee",
+      "raster_size": [
+        512,
+        512
+      ]
+    }
+  ]
+}

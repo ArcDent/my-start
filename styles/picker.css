@@ -1,0 +1,56 @@
+/* 两套风格共用的部分：设置里的风格选择，换风格和换深浅色的整页转场，以及各自要藏起来的东西。 */
+fieldset.style-picker { min-width: 0; padding: 0; border: 0; }
+/* 换风格：缩略图各画各的颜色，不跟着当前风格变。 */
+.style-picker { display: grid; grid-template-columns: repeat(auto-fill, 132px); gap: 10px; margin-top: 16px; }
+.style-picker legend { font-size: 14px; font-weight: 600; grid-column: 1 / -1; margin-bottom: 8px; }
+.style-card { position: relative; display: grid; gap: 4px; font-size: 12px; font-weight: 500; text-align: center; cursor: pointer; }
+.style-card input { position: absolute; opacity: 0; }
+.style-card svg { display: block; width: 100%; border: 1px solid var(--line); }
+.style-card:hover svg { border-color: var(--fg); }
+.style-card:has(:checked) svg { outline: 2px solid var(--fg); outline-offset: 1px; }
+.style-card:has(:focus-visible) svg { outline: 3px solid var(--fg); outline-offset: 2px; }
+/* 猫的出处。 */
+.style-credit { grid-column: 1 / -1; color: var(--muted); font-size: 12px; }
+.style-credit a { text-decoration: underline; text-underline-offset: 2px; }
+.style-card:has(:checked)::after { content: "✓"; position: absolute; top: 4px; right: 4px; width: 16px; height: 16px; background: var(--fg); color: var(--surface, var(--bg)); font: 700 11px/16px sans-serif; }
+
+dialog.is-previewing::backdrop { background: rgb(0 0 0 / .08) !important; }
+
+/* 每套风格自己的图形铺在最底下，不挡点击。 */
+.style-art { position: absolute; inset: 0; z-index: 0; overflow: clip; pointer-events: none; }
+:root[data-style="poster"] .style-art { display: none; }
+
+/* 整页转场：旧画面垫在下面不动，新画面按画法露出来。斜刃每 100 像素高偏 20 像素。 */
+:root[data-cut]::view-transition-old(root), :root[data-cut]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+@keyframes cut-right {
+  from { clip-path: polygon(0 0, -20vh 0, 0 100%, 0 100%); }
+  to { clip-path: polygon(0 0, 100vw 0, calc(100vw + 20vh) 100%, 0 100%); }
+}
+@keyframes cut-left {
+  from { clip-path: polygon(100% 0, 100% 0, 100% 100%, calc(100% + 20vh) 100%); }
+  to { clip-path: polygon(-20vh 0, 100% 0, 100% 100%, 0 100%); }
+}
+/* 换到构成主义：同一条斜刃，快一点。 */
+:root[data-cut="constructivism"]::view-transition-new(root) { animation: cut-right .48s cubic-bezier(.5, 0, .15, 1) both; }
+/* 刃口是一道红边，平时不显示，只在转场时单独走一趟。 */
+.page-blade { display: none; position: fixed; top: 0; left: 0; z-index: 9; width: calc(20vh + 28px); height: 100vh; background: var(--accent); clip-path: polygon(0 0, 28px 0, 100% 100%, 20vh 100%); pointer-events: none; }
+:root:is([data-cut="dark"], [data-cut="light"], [data-cut="constructivism"]) .page-blade { display: block; view-transition-name: blade; }
+::view-transition-old(blade) { display: none; }
+::view-transition-new(blade) { animation: none; }
+::view-transition-group(blade) { animation: blade-right .6s cubic-bezier(.5, 0, .15, 1) both; }
+:root[data-cut="light"]::view-transition-group(blade) { animation-name: blade-left; }
+:root[data-cut="constructivism"]::view-transition-group(blade) { animation-duration: .48s; }
+@keyframes blade-right { from { transform: translateX(calc(-20vh - 14px)); } to { transform: translateX(calc(100vw - 14px)); } }
+@keyframes blade-left { from { transform: translateX(calc(100vw - 14px)); } to { transform: translateX(calc(-20vh - 14px)); } }
+/* 换到海报：像过一遍印刷机，从左往右印出，前面走一道墨线。做法是让新画面从 0 宽长到满屏，墨线是它的右边框。 */
+:root[data-cut="poster"]::view-transition-new(root) { inset: 0 auto 0 0; height: 100%; overflow: clip; object-fit: none; object-position: 0 0; border-right: 3px solid var(--fg); animation: print-in .6s cubic-bezier(.65, 0, .35, 1) both; }
+@keyframes print-in { from { width: 0; } to { width: 100%; } }
+/* 换风格时设置弹窗单独放在上面，直接换成新样子，不被切开。 */
+:root:is([data-cut="constructivism"], [data-cut="poster"]) #settings-dialog[open] { view-transition-name: settings; }
+::view-transition-group(settings), ::view-transition-new(settings) { animation: none; }
+::view-transition-old(settings) { display: none; }
+.style-card:has(:checked)::after { animation: badge .24s cubic-bezier(.1, .9, .2, 1) backwards; }
+@keyframes badge { from { clip-path: inset(0 0 100% 0); } }
+
+/* 海报的搜索引擎仍是文字，不放图标。 */
+:root[data-style="poster"] .engine-logo { display: none; }

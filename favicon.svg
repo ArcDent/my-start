@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 透明底上只用墨线画套准标记。线宽取 4，在两倍屏的标签页上正好是 2 个整像素。
+       浏览器是深色时换成浅蓝墨；样式不生效时按属性里的浅色显示。 -->
+  <style>
+    @media (prefers-color-scheme: dark) {
+      .ink { stroke: #b9c6f5; }
+    }
+  </style>
+  <g class="ink" fill="none" stroke="#2340a8" stroke-width="4">
+    <circle cx="32" cy="32" r="18"/>
+    <path d="M32 2v60M2 32h60"/>
+  </g>
+</svg>

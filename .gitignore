@@ -1,0 +1,21 @@
+# 本地预览截图与临时产物
+.local/
+node_modules/
+dist/
+.data/
+
+# macOS 元数据
+.DS_Store
+
+# 工作流过程文件
+/TODOLIST.md
+/TODOLIST-DONE.md
+/todolist-done/
+/待办/
+/openspec/
+
+# 本机工具目录
+/.serena/
+
+# 只给自己看的交接记录
+/HANDOFF.md

@@ -1,0 +1,373 @@
+/* 版式：一张单色印刷的海报，全页只用纸和一种油墨。内容沿中轴排列，秒数挂在时间右上角是唯一的不对称。
+   线条是主角：打开页面时四角裁切线、刻度尺和分隔线依次画出；时间下方的刻度尺每秒走一格；
+   聚焦搜索、切换分组、悬停收藏、进出编辑时，都用一道线回应。收藏是图标加名称的索引表，图标也印成同一种油墨。 */
+
+/* ================= 配色与基础 ================= */
+:root {
+  color-scheme: light;
+  --bg: #f3f2ec;
+  --fg: #2340a8;
+  --muted: color-mix(in srgb, var(--fg) 78%, var(--bg));
+  --line: color-mix(in srgb, var(--fg) 22%, transparent);
+  --danger: #c5121f;
+  --font-ui: "Helvetica Neue", Helvetica, "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --gutter: clamp(16px, 3vw, 40px);
+  --column: min(100%, 960px);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+/* 深色是深色纸配浅蓝油墨，不再整屏铺满饱和蓝。
+   data-theme-from 只在切换外观时出现：主题已经换好，画面先按旧配色定住一帧，好让动效拍下旧画面。 */
+:root:is([data-theme="dark"], [data-theme-from="dark"]):not([data-theme-from="light"]) {
+  color-scheme: dark;
+  --bg: #11141f;
+  --fg: #b9c6f5;
+  --danger: #ffb4a8;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { min-width: 320px; }
+body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 14px; -webkit-font-smoothing: antialiased; }
+body:has(dialog[open]) { overflow: hidden; }
+button, input, select { font: inherit; color: inherit; }
+button { padding: 0; border: 0; background: none; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+h1, h2, h3, p, ol { margin: 0; font-size: inherit; font-weight: inherit; }
+ol { padding: 0; list-style: none; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+code, kbd { padding: 1px 4px; border: 1px solid var(--line); border-radius: 3px; font: 12px/1.6 var(--font-mono); overflow-wrap: anywhere; }
+.icon-library { position: absolute; width: 0; height: 0; overflow: hidden; }
+.icon { width: 18px; height: 18px; fill: none; stroke: currentColor; flex: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+
+/* 四角裁切线：每角两道短线，指向纸张裁切的位置，打开页面时从角落向外画出。 */
+.crop-marks { position: fixed; inset: 0; pointer-events: none; color: color-mix(in srgb, var(--fg) 50%, transparent); }
+.crop-marks i { position: absolute; top: 0; left: 0; width: 20px; height: 20px; }
+.crop-marks i:nth-child(2) { --delay: .08s; left: auto; right: 0; transform: scaleX(-1); }
+.crop-marks i:nth-child(3) { --delay: .16s; top: auto; bottom: 0; transform: scaleY(-1); }
+.crop-marks i:nth-child(4) { --delay: .24s; top: auto; right: 0; bottom: 0; left: auto; transform: scale(-1); }
+.crop-marks i::before, .crop-marks i::after { content: ""; position: absolute; background: currentColor; }
+.crop-marks i::before { top: 100%; left: 0; width: 14px; height: 1px; transform-origin: right; animation: draw-x .7s var(--delay, 0s) var(--ease) backwards; }
+.crop-marks i::after { top: 0; left: 100%; width: 1px; height: 14px; transform-origin: bottom; animation: draw-y .7s var(--delay, 0s) var(--ease) backwards; }
+
+/* ================= 顶栏 ================= */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 46px; padding: 6px var(--gutter) 0; }
+.topbar-right { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+/* 标题在时钟上方当报头，顶栏里不重复放。 */
+.wordmark { display: none; }
+.header-date { margin-right: 10px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+/* 顶栏按钮和弹窗里的按钮一个走法：悬停时墨色从左铺满，移开时向右退出；专注模式开着时一直是实墨。 */
+.icon-button { display: inline-grid; place-items: center; flex: none; width: 38px; height: 38px; background: linear-gradient(var(--fg), var(--fg)) right / 0 100% no-repeat; transition: background-size .35s var(--ease), color .2s, transform .15s; }
+.icon-button:hover, .icon-button[aria-pressed="true"] { background-position: left; background-size: 100% 100%; color: var(--bg); }
+.icon-button:active, .button:active { transform: scale(.96); }
+.storage-warning { margin: 8px var(--gutter); padding: 8px 12px; color: var(--danger); border: 1px solid currentColor; font-size: 13px; }
+
+.workspace { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: clamp(0px, 1vh, 12px) var(--gutter) 68px; }
+.workspace > * { width: var(--column); }
+
+/* ================= 报头 ================= */
+/* 标题居中，两边各拉一条线到栏边，打开页面时从标题往外画。标题很长就自己换行，线至少留一小段。 */
+.m-hero { display: contents; }
+.m-hero > * { width: var(--column); text-align: center; }
+.m-hero h1 { order: 0; display: flex; align-items: center; gap: .7em; font-size: clamp(20px, min(4.2vh, 9vw), 40px); font-weight: 700; line-height: 1; overflow-wrap: anywhere; }
+.m-hero h1::before, .m-hero h1::after { content: ""; flex: 1 0 24px; height: 2px; background: currentColor; transform-origin: right; animation: draw-x .8s var(--ease) backwards; }
+.m-hero h1::after { transform-origin: left; }
+
+/* ================= 时钟与问候 ================= */
+.m-clock { order: 1; display: flex; justify-content: center; }
+.clock-face { --sec: 0; --odd: 0; --tick: max(3px, round(calc(2.2em / 60), 1px)); position: relative; padding-bottom: 30px; font-size: min(15vw, 21vh); font-weight: 700; line-height: .86; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.clock-colon { position: relative; top: -.06em; margin: 0 -.02em; }
+.clock-seconds { position: absolute; top: .06em; left: calc(100% + .1em); font-size: .2em; font-weight: 600; line-height: 1; letter-spacing: -.01em; opacity: .7; }
+/* 秒刻度尺：61 道刻线，每 5 秒一道长线。底下一层是浅色的尺，上面一层按秒裁切出墨色。
+   偶数分钟墨色从左往右一格格铺开，奇数分钟再从左往右一格格褪去，所以换分钟时不会整条跳回起点。 */
+.clock-face::before, .clock-face::after {
+  content: ""; position: absolute; left: 50%; bottom: 0; width: calc(var(--tick) * 60 + 1px); height: 12px; transform: translateX(-50%); pointer-events: none;
+  background:
+    linear-gradient(to right, currentColor 1px, transparent 0) 0 0 / calc(var(--tick) * 5) 12px repeat-x,
+    linear-gradient(to right, currentColor 1px, transparent 0) 0 0 / var(--tick) 6px repeat-x;
+}
+.clock-face::after { opacity: .3; clip-path: inset(0); animation: ruler-in .8s .1s var(--ease) backwards; }
+.clock-face::before {
+  clip-path: inset(0 calc((1 - var(--odd)) * (100% - var(--sec) * var(--tick) - 1px)) 0 calc(var(--odd) * (var(--sec) + 1) * var(--tick)));
+  transition: clip-path .4s var(--ease);
+  animation: ink-in .6s .8s backwards;
+}
+/* 设置里关掉秒数时，刻度尺一起隐藏。 */
+.clock-face:has(> .clock-seconds[hidden]) { padding-bottom: 0; }
+.clock-face:has(> .clock-seconds[hidden])::before, .clock-face:has(> .clock-seconds[hidden])::after { display: none; }
+
+.greeting { order: 2; margin-top: -4px; font-size: 14px; font-weight: 500; }
+
+/* ================= 搜索 ================= */
+/* 搜索框只是一道线：打开页面时从中间向两端画出，聚焦时再从中间铺开一道粗线。左边引擎名，右边箭头，输入居中。 */
+.m-search { order: 3; margin-top: 10px; }
+.search-form { position: relative; display: flex; align-items: center; gap: 8px; height: clamp(48px, 7vh, 58px); padding-bottom: 2px; }
+.search-form::before, .search-form::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; background: var(--fg); pointer-events: none; }
+.search-form::before { height: 1.5px; animation: draw-x .8s .15s var(--ease) backwards; }
+.search-form::after { height: 3px; transform: scaleX(0); transition: transform .6s var(--ease); }
+.search-form:focus-within::after { transform: scaleX(1); }
+#search-input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: none; background: transparent; font-size: clamp(20px, 3.2vh, 26px); font-weight: 600; letter-spacing: -.01em; text-align: center; }
+#search-input::placeholder { color: var(--fg); opacity: .4; }
+#search-input::-webkit-search-cancel-button { display: none; }
+.engine-picker { flex: none; width: 72px; padding: 0; border: 0; background: transparent; font-size: 14px; font-weight: 600; cursor: pointer; }
+.search-submit { display: grid; place-items: center; justify-items: end; flex: none; width: 72px; color: var(--fg); }
+.search-submit .icon { width: 26px; height: 26px; stroke-width: 2.2; transition: transform .3s var(--ease); }
+.search-submit:hover .icon { transform: translateX(4px); }
+
+/* ================= 分组与收藏 ================= */
+/* 索引表下方的空白都归它，页脚因此压在页面底部；专注模式收起「最近」时名言不会跟着上跳。 */
+.m-nav { order: 4; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 4px 0 auto; }
+.nav-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; }
+.nav-actions { display: flex; gap: 12px; }
+.m-title { font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+.count-badge { margin-left: 4px; font-variant-numeric: tabular-nums; }
+
+/* 分组：选中的分组下方从中间画出一道线，离开的那道向中间收回。 */
+.category-tabs { display: flex; gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.category-tabs button { position: relative; flex: none; padding: 5px 10px 9px; color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; transition: color .2s; }
+.category-tabs button::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 2px; height: 2px; background: currentColor; transform: scaleX(0); transition: transform .45s var(--ease); }
+.category-tabs button:hover, .category-tabs button[aria-pressed="true"] { color: var(--fg); }
+.category-tabs button[aria-pressed="true"]::after { transform: scaleX(1); }
+
+/* 收藏是一张索引表：每格是图标加名称，底下一道细线。悬停时一道墨线从左划到右，移开时从右边退出。
+   各行贴顶排：收起时表格高度是慢慢缩的，多出来的高度不能平分给剩下的行，否则最后一行会先被推下去再缩回来。 */
+.bookmark-grid { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; width: 100%; }
+.bookmark { position: relative; flex: 0 0 max(20%, 168px); display: flex; align-items: center; gap: 12px; min-width: 0; height: 52px; padding: 0 14px; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 600; letter-spacing: -.005em; text-align: left; transition: transform .15s, background-color .15s, color .15s, box-shadow .15s, border-color .15s; }
+.bookmark::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--fg); transform: scaleX(0); transform-origin: right; transition: transform .45s var(--ease); }
+.bookmark:is(:hover, :focus-visible)::after { transform: scaleX(1); transform-origin: left; }
+.bookmark:focus-visible { outline-offset: -2px; }
+.site-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.site-logo { width: 22px; height: 22px; flex: none; object-fit: contain; }
+/* 品牌图标和网站图标都过一遍油墨滤镜：深色部分印成墨，浅色部分露出纸。 */
+img.site-logo { filter: url(#ink); }
+.site-letter { display: grid; place-items: center; border: 1.5px solid currentColor; font-size: 12px; font-weight: 700; }
+
+/* 搜索、展开、切换分组时，新出现的格子依次上墨，每格再划过一道墨线，像印刷头逐格走过。
+   离开的格子不再占位，钉在原处由脚本向右抹掉，压在最底下，不挡住滑到新位置的格子。 */
+.bookmark.is-entering { animation: rise-in .5s calc(var(--lead, 0ms) + var(--i) * 26ms) var(--ease) backwards; }
+.bookmark.is-entering::after { animation: line-pass .9s calc(var(--lead, 0ms) + var(--i) * 26ms) var(--ease) backwards; }
+.bookmark.is-leaving { position: absolute; z-index: -1; }
+/* 添加网站：平时是虚线框里的加号，悬停时框线印实，加号转过四分之一圈。 */
+.bookmark-add { color: var(--muted); }
+.bookmark-add:is(:hover, :focus-visible) { color: var(--fg); }
+.bookmark-add .icon { width: 22px; height: 22px; padding: 3px; border: 1.5px dashed currentColor; transition: transform .5s var(--ease); }
+.bookmark-add:is(:hover, :focus-visible) .icon { border-style: solid; transform: rotate(90deg); }
+/* 编辑状态下格线变成虚线，提示这些格子可以改。--rule-before 记着切换前的线型，给换线动画当起点。 */
+.m-nav:has(#edit-button[aria-pressed="true"]) .bookmark { border-bottom-style: dashed; --rule-before: solid; }
+.edit-indicator { order: 3; width: 14px; height: 14px; margin-left: auto; color: var(--muted); }
+/* 进出编辑状态时，原来就在的格子不重新上墨：同一道墨线逐格划过，格线在被盖住的一刻换成虚线或实线，
+   铅笔记号等墨线划到头再一笔画出。编辑按钮上的铅笔和对勾也这样画，由脚本触发。 */
+.bookmark.is-reruled { animation: rule-swap .9s calc(var(--i) * 26ms) linear backwards; }
+.bookmark.is-reruled::after { animation: line-pass .9s calc(var(--i) * 26ms) var(--ease) backwards; }
+.bookmark.is-reruled .edit-indicator { animation: stroke-in .6s calc(var(--i) * 26ms + .3s) var(--ease) backwards; }
+.edit-indicator, #edit-button .icon { stroke-dasharray: 1 2; }
+
+/* 文字按钮和最近打开的链接用同一道下划线回应：从左画出，从右退出；编辑中的「完成」一直带线。 */
+.text-button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 30px; font-size: 12px; font-weight: 600; white-space: nowrap; transition: color .15s; }
+.text-button .icon { width: 14px; height: 14px; }
+.history-link::after, .text-button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .4s var(--ease); }
+.text-button::after { bottom: 5px; }
+:is(.history-link, .text-button):is(:hover, :focus-visible)::after, .text-button[aria-pressed="true"]::after { transform: scaleX(1); transform-origin: left; }
+
+/* 表格下方留一行脚注：平时是展开按钮，搜索时换成匹配数量。两者叠在同一格里交接，表格上下的内容都不跳。
+   和弹窗一个走法：离开的向右抹掉，新的一行等它抹完再从左往右印出来，展开按钮底下再划过一道墨线。
+   编辑时和搜不到结果时这一行是空的，位置跟着合上：负边距正好抵掉这一行的高度和它上方的间距。
+   裁切框向外留 5px，键盘焦点框不会被裁掉。 */
+.grid-foot { display: grid; place-items: center; min-height: 30px; transition: margin .42s var(--ease); }
+.grid-foot:not(:has(> :not([hidden]))) { margin-block: -10px -30px; }
+.grid-foot > * { grid-area: 1 / 1; clip-path: inset(-5px); transition: color .15s, clip-path .5s .2s var(--ease); }
+.grid-foot > [hidden] { clip-path: inset(-5px -5px -5px 100%); transition: clip-path .24s ease-in, display .24s allow-discrete; }
+@starting-style { .grid-foot > * { clip-path: inset(-5px 100% -5px -5px); } }
+.bookmark-toggle { font-size: 13px; }
+.bookmark-toggle:not([hidden])::after { animation: line-pass .9s .2s var(--ease) backwards; }
+.bookmark-toggle .icon { transition: transform .5s var(--ease); }
+.bookmark-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.search-scope { color: var(--muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* 搜不到时的提示等表格收拢、脚注合上之后再上墨。 */
+.empty-state { padding: 24px 8px; color: var(--muted); text-align: center; line-height: 1.8; animation: rise-in .5s .2s var(--ease) backwards; }
+
+/* ================= 最近打开与名言 ================= */
+/* 两者一起压在页面底部，像海报的页脚。上方的页脚线也在打开页面时画出。
+   专注模式收起这一栏时和别处一样：向右抹掉，回来时从左往右印出、页脚线重新画一遍，不再整页淡入淡出。 */
+.m-recent { order: 5; position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 16px; padding-top: 16px; clip-path: inset(-5px); animation: ruler-in .5s var(--ease) backwards; transition: clip-path .5s var(--ease), display .5s allow-discrete; }
+.is-focus .m-recent { display: none; clip-path: inset(-5px -5px -5px 100%); transition: clip-path .24s ease-in, display .24s allow-discrete; }
+.m-recent::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1px; background: var(--line); animation: draw-x .9s .3s var(--ease) backwards; }
+.history-status { font-size: 12px; line-height: 1.7; }
+.history-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; }
+/* 最近打开的网站读到之后逐个上墨，点刷新时也是这样回应。 */
+.history-list li { animation: ink-in .5s var(--ease) backwards; animation-delay: calc(sibling-index() * 40ms); }
+.history-link { position: relative; display: block; padding: 2px 0; font-size: 14px; font-weight: 600; }
+.history-title { display: block; line-height: 1.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#history-refresh { min-height: 20px; }
+#history-refresh::after { bottom: 0; }
+.m-quote { order: 6; margin-top: -4px; font-size: 13px; font-weight: 500; text-align: center; }
+
+/* ================= 弹窗与表单 ================= */
+/* 弹窗是压在页面上的另一张卡片：背后的页面被一层带斜纹的纸盖住，卡片从左往右印出来，关掉时向右收走。
+   标题下的线跟着画出，内容一行行上墨。弹窗和遮罩在收场动画结束前一直留在顶层。 */
+dialog {
+  width: 480px; max-width: calc(100% - 32px); max-height: min(calc(100dvh - 32px), 820px); padding: 0; overflow: auto; overscroll-behavior: contain;
+  border: 2px solid var(--fg); background: var(--bg); color: var(--fg);
+  clip-path: inset(0 0 0 100%);
+  transition: clip-path .24s ease-in, display .24s allow-discrete, overlay .24s allow-discrete;
+}
+dialog[open] { clip-path: inset(0); transition-duration: .6s; transition-timing-function: var(--ease); }
+dialog::backdrop {
+  background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--fg) 18%, transparent) 0 1px, transparent 1px 7px), color-mix(in srgb, var(--bg) 84%, transparent);
+  opacity: 0; transition: opacity .24s ease, display .24s allow-discrete, overlay .24s allow-discrete;
+}
+dialog[open]::backdrop { opacity: 1; }
+@starting-style {
+  dialog[open] { clip-path: inset(0 100% 0 0); }
+  dialog[open]::backdrop { opacity: 0; }
+}
+.help-dialog { width: 560px; }
+.dialog-body { padding: 24px; }
+dialog[open] .dialog-body > * { animation: rise-in .55s .1s var(--ease) backwards; animation-delay: calc(min(sibling-index(), 9) * 36ms + 60ms); }
+dialog[open] .dialog-body > .form-error { animation-delay: 0s; }
+.dialog-heading { position: relative; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 4px; padding-bottom: 14px; }
+.dialog-heading::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--fg); transform-origin: left; animation: draw-x .9s .1s var(--ease) backwards; }
+.dialog-heading h2 { font-size: 22px; font-weight: 700; line-height: 1.4; letter-spacing: -.015em; }
+.dialog-heading .icon-button { margin: -8px -8px 0 0; }
+.dialog-heading .icon-button .icon { transition: transform .5s var(--ease); }
+.dialog-heading .icon-button:hover .icon { transform: rotate(90deg); }
+.dialog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; }
+.action-spacer { flex: 1; }
+
+/* 按钮：悬停时墨色从左铺满，移开时向右退出；主按钮本来就是实墨，悬停时反过来露出纸色。 */
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 8px 16px; border: 1.5px solid var(--fg); font-size: 13px; font-weight: 600; background: linear-gradient(var(--fg), var(--fg)) right / 0 100% no-repeat; transition: background-size .45s var(--ease), color .2s, transform .15s; }
+.button:is(:hover, :focus-visible) { background-position: left; background-size: 100% 100%; color: var(--bg); }
+.button:disabled { opacity: .35; pointer-events: none; }
+.button .icon { width: 15px; height: 15px; }
+.button-primary { background-color: var(--fg); background-image: linear-gradient(var(--bg), var(--bg)); color: var(--bg); }
+.button-primary:is(:hover, :focus-visible) { color: var(--fg); }
+.button-danger { border-color: var(--danger); background-image: linear-gradient(var(--danger), var(--danger)); color: var(--danger); }
+
+/* 输入框和下拉框跟搜索框一样只是一道线，聚焦时从中间铺开一道粗线。下拉箭头是两块渐变拼出的墨色三角，展开时翻转。 */
+.field { display: flex; flex-direction: column; gap: 2px; margin-top: 14px; color: var(--muted); font-size: 12px; font-weight: 600; transition: color .2s; }
+.field:focus-within, .check-field:hover { color: var(--fg); }
+.field input, .field select { width: 100%; height: 40px; padding: 0; border: 0; border-bottom: 1.5px solid var(--fg); outline: none; color: var(--fg); font-size: 15px; font-weight: 600; background: linear-gradient(var(--fg), var(--fg)) bottom / 0 3px no-repeat border-box; transition: background-size .5s var(--ease); }
+.field input::placeholder { color: var(--muted); opacity: .8; }
+.field input:focus { background-size: 100% 3px; }
+.field select {
+  --arrow-left: 45deg; --arrow-right: -45deg; padding-right: 22px; cursor: pointer;
+  background-image: linear-gradient(var(--fg), var(--fg)), linear-gradient(var(--arrow-left), transparent 50%, var(--fg) 0), linear-gradient(var(--arrow-right), transparent 50%, var(--fg) 0);
+  background-position: bottom, right 5px top 18px, right 0 top 18px;
+  background-size: 0 3px, 5px 5px, 5px 5px;
+}
+.field select:is(:focus, :open) { background-size: 100% 3px, 5px 5px, 5px 5px; }
+.field select:open { --arrow-left: 135deg; --arrow-right: 225deg; }
+
+/* 勾选框是一个墨线方框，勾上时中间印出一块实墨。 */
+.check-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; color: var(--muted); font-size: 13px; cursor: pointer; transition: color .2s; }
+.check-field input { appearance: none; flex: none; width: 20px; height: 20px; margin: 0; border: 1.5px solid var(--fg); cursor: pointer; background: linear-gradient(var(--fg), var(--fg)) center / 0 0 no-repeat; transition: background-size .35s var(--ease); }
+.check-field input:checked { background-size: 10px 10px; }
+
+/* 下拉列表不用系统菜单，改成同一张纸上的墨线框：从上往下展开，选项悬停时铺墨，当前项前面是一块实墨。
+   不支持自绘下拉的浏览器仍然弹出系统菜单，上面的线和箭头照常生效。 */
+select { appearance: none; border-radius: 0; }
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select::picker-icon { display: none; }
+  ::picker(select) {
+    margin: 6px 0; padding: 4px 0; border: 2px solid var(--fg); border-radius: 0; background: var(--bg); color: var(--fg); box-shadow: none;
+    clip-path: inset(0 0 100% 0);
+    transition: clip-path .35s var(--ease), display .35s allow-discrete, overlay .35s allow-discrete;
+  }
+  ::picker(select):popover-open { clip-path: inset(0); }
+  @starting-style { ::picker(select):popover-open { clip-path: inset(0 0 100% 0); } }
+  option { min-height: 38px; padding: 0 16px 0 12px; gap: 10px; outline: none; font-size: 14px; font-weight: 600; cursor: pointer; background: linear-gradient(var(--fg), var(--fg)) right / 0 100% no-repeat; transition: background-size .3s var(--ease), color .15s; }
+  option:is(:hover, :focus-visible) { background-position: left; background-size: 100% 100%; color: var(--bg); }
+  option::checkmark { content: ""; width: 7px; height: 7px; background: currentColor; visibility: hidden; }
+  option:checked::checkmark { visibility: visible; }
+}
+
+.form-error { margin-top: 12px; color: var(--danger); font-size: 13px; line-height: 1.7; }
+.privacy-note { margin-top: 10px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+.backup-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.backup-section h3 { font-size: 12px; font-weight: 700; letter-spacing: .02em; }
+.backup-section > p { margin-top: 8px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+.backup-section > .button { margin-top: 14px; }
+.backup-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.import-confirmation { margin-top: 12px; padding: 12px; border: 1px solid var(--line); }
+.import-confirmation p { margin-bottom: 8px; font-size: 13px; line-height: 1.7; }
+.help-section + .help-section { margin-top: 18px; }
+.help-section h3 { font-size: 14px; font-weight: 600; }
+.help-section ol { margin: 8px 0; padding-left: 20px; list-style: decimal; }
+.help-section li, .help-section p { color: var(--muted); font-size: 13px; line-height: 1.9; overflow-wrap: anywhere; }
+.help-callout { margin-top: 8px; }
+
+/* ================= 提示条 ================= */
+/* 放在顶层，避免保存时被弹窗遮罩压暗。纸面标签从左印出，停留结束后向右收走；居中用 translate，不和动效抢 transform。
+   纸面留 60% 不透明，背后模糊，透出页面又不被文字干扰；出现前留 90ms，让弹窗先退场。 */
+.toast {
+  position: fixed; inset: auto auto 66px 50%; max-width: calc(100% - 32px); margin: 0; translate: -50% 0;
+  align-items: center; gap: 10px; padding: 10px 14px; border: 2px solid var(--fg); color: var(--fg); font-size: 13px; font-weight: 600; line-height: 1.5;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  clip-path: inset(0 0 0 100%);
+  transition: clip-path .18s ease-in, display .18s allow-discrete, overlay .18s allow-discrete;
+}
+.toast::before { content: ""; width: 7px; height: 7px; flex: none; background: var(--fg); }
+.toast:popover-open {
+  display: flex; clip-path: inset(0);
+  transition: clip-path .22s 90ms var(--ease), display .22s allow-discrete, overlay .22s allow-discrete;
+}
+@starting-style { .toast:popover-open { clip-path: inset(0 100% 0 0); } }
+.toast button { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ================= 切换深浅色 ================= */
+/* 新配色从顶栏的外观按钮处像套准标记一样一圈圈扩散开。
+   换成深色时墨色向外铺满，换回浅色时旧的墨色朝按钮收回去。圆心和半径由脚本写入。 */
+@property --wipe { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@keyframes theme-wipe { from { --wipe: -32px; } to { --wipe: var(--wipe-r); } }
+:root[data-wipe]::view-transition-old(root), :root[data-wipe]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+:root[data-wipe="in"]::view-transition-new(root), :root[data-wipe="out"]::view-transition-old(root) {
+  mask-image: radial-gradient(circle at var(--wipe-x) var(--wipe-y), #000 var(--wipe), #0000 0 calc(var(--wipe) + 14px), #000 0 calc(var(--wipe) + 17px), #0000 0 calc(var(--wipe) + 30.5px), #000 0 calc(var(--wipe) + 32px), #0000 0);
+  animation: theme-wipe .85s cubic-bezier(.62, 0, .2, 1) both;
+}
+:root[data-wipe="out"]::view-transition-old(root) { z-index: 1; animation-direction: reverse; }
+
+/* ================= 动画关键帧 ================= */
+/* 所有线条动画都只写起点，终点就是元素本来的样子；系统开启「减少动态效果」时下面的规则会直接停掉动画。 */
+@keyframes draw-x { from { transform: scaleX(0); } }
+@keyframes draw-y { from { transform: scaleY(0); } }
+@keyframes ruler-in { from { clip-path: inset(0 100% 0 0); } }
+@keyframes ink-in { from { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
+/* 一道墨线从左划进、从右划出，和悬停收藏时的方向一致。 */
+@keyframes line-pass {
+  0% { transform: scaleX(0); transform-origin: left; }
+  50% { transform: scaleX(1); transform-origin: left; }
+  50.01% { transform: scaleX(1); transform-origin: right; }
+  100% { transform: scaleX(0); transform-origin: right; }
+}
+/* 换线：起点是切换前的线型，匀速走到一半才换成现在的线型，这时上面那道墨线正好盖住整条格线。 */
+@keyframes rule-swap { from { border-bottom-style: var(--rule-before, dashed); } }
+/* 一笔画出：铅笔和对勾的路径在 index.html 里标了 pathLength="1"，虚线长度 1 就是整条笔画。
+   从笔画末端往回画，对勾正好是手写的顺序；起点多退一点，落笔处不留墨点。 */
+@keyframes stroke-in { from { stroke-dashoffset: -1.01; } }
+
+/* 弹窗遮罩和自绘下拉列表不归 * 管，单独列出；::picker 单独一条，不认识它的浏览器只丢掉这一条。 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after, ::backdrop { animation: none !important; transition: none !important; }
+  ::picker(select) { animation: none !important; transition: none !important; }
+}
+
+/* ================= 窄屏 ================= */
+@media (max-width: 900px) {
+  .workspace { gap: 14px; }
+  .clock-face { font-size: 22vw; }
+  .clock-seconds { font-size: .22em; }
+  #search-input { font-size: 20px; }
+  .header-date { display: none; }
+  .engine-picker, .search-submit { width: 48px; }
+  .engine-picker { font-size: 12px; }
+}
+/* 窄屏时裁切线会贴到标题，干脆不画。 */
+@media (max-width: 700px) { .crop-marks { display: none; } }
+@media (max-width: 520px) {
+  .bookmark { flex-basis: 50%; height: 48px; gap: 10px; padding: 0 10px; font-size: 15px; }
+  .site-logo { width: 20px; height: 20px; }
+}
