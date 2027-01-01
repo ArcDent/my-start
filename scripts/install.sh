@@ -42,7 +42,7 @@ main() {
 
     if [ -z "$old" ]; then
         cat <<EOF
-已安装 My Start $version：$target
+已安装 My Start ${version}：${target}
 
 第一次要在 Chrome 里手动加载：
 1. 打开 chrome://extensions，开启右上角的「开发者模式」。
@@ -52,9 +52,9 @@ main() {
 以后运行同一条命令就是更新。不要移动这个文件夹。
 EOF
     elif [ "$old" = "$version" ]; then
-        echo "已经是最新版 $version，文件重新装了一遍。"
+        echo "已经是最新版 ${version}，文件重新装了一遍。"
     else
-        echo "已从 $old 更新到 $version。新打开的标签页会自动换成新版。"
+        echo "已从 $old 更新到 ${version}。新打开的标签页会自动换成新版。"
     fi
 }
 main </dev/null
