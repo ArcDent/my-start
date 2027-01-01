@@ -1,12 +1,109 @@
-# My Start · 我的导航页
+<h1 align="center">My Start · 我的导航页</h1>
 
-Chrome 新标签页扩展，带时钟、搜索、分组收藏和最近打开，提供海报和 Carbon猫猫两套风格。页面不用打包，也没有运行时依赖。另带一个很小的同步服务，可以部署到自己的服务器，让几台设备共用一份收藏和设置。不用它也能正常使用。
+<p align="center">
+  把 Chrome 的新标签页换成自己的导航页。<br>
+  时钟、搜索和收藏都在一页里，旁边还可以站一只猫。
+</p>
 
-> Carbon猫猫的形象来自 [RiceDebuCat](https://github.com/ricedebucat-glitch) 的作品「PROJECT CARBON · C06」，按 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 使用，不可商用，详见[致谢](#致谢)。
+<p align="center">
+  <a href="#安装">安装</a> ·
+  <a href="#能做什么">能做什么</a> ·
+  <a href="#几台电脑一份收藏">多台同步</a> ·
+  <a href="#使用说明">使用说明</a> ·
+  <a href="#常见问题">常见问题</a> ·
+  <a href="#隐私">隐私</a> ·
+  <a href="#致谢与许可">致谢与许可</a>
+</p>
+
+<p align="center">
+  <img src="docs/images/hero.webp" width="100%" alt="在设置里点一下 Carbon猫猫，蓝色海报被一道红边斜着切开，换成红黑配色和一只猫，再点右上角按钮切到深色，猫也换了一只">
+</p>
+
+## 两套风格
+
+- 海报像一张单色印刷品，只用一种油墨，时钟下面的刻度尺每秒走一格。
+- Carbon猫猫把红色从搜索框一直铺到猫身后，浅色和深色是两只不同的猫。
+
+<table>
+  <tr>
+    <th width="50%">海报（默认）</th>
+    <th width="50%">Carbon猫猫</th>
+  </tr>
+  <tr>
+    <td><img src="docs/images/poster-light.webp" alt="海报风格，浅色：米白纸上印着蓝色的时钟、搜索和收藏"></td>
+    <td><img src="docs/images/cat-light.webp" alt="Carbon猫猫风格，浅色：左边是收藏，右边是黑衣的猫"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/poster-dark.webp" alt="海报风格，深色：深蓝底配浅蓝字"></td>
+    <td><img src="docs/images/cat-dark.webp" alt="Carbon猫猫风格，深色：换成穿白色外套的猫"></td>
+  </tr>
+</table>
+
+窗口变窄时，猫会自己让位：宽窗口里站在右边，竖着的窗口里挪到页脚，再窄就先走开，把地方留给收藏。
+
+<p align="center">
+  <img src="docs/images/sizes.webp" width="100%" alt="三种宽度的窗口：宽窗口里猫在右边，竖窗口里猫在页脚，很窄的窗口里没有猫">
+</p>
+
+## 能做什么
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <b>记得一点就能找到</b><br>
+      在搜索框里输入名称、网址、全拼或首字母，<code>xhs</code> 就能找到小红书。所有分组一起找。想搜网页，直接回车。<br><br>
+      <img src="docs/images/search.webp" alt="依次输入 xhs、zhihu、ai，收藏跟着只剩下匹配的那几个">
+    </td>
+    <td width="50%" valign="top">
+      <b>分组一点就换</b><br>
+      开发、学习、娱乐各放各的，名字和数量自己定。平时只露出 10 个，点「展开」看全部。<br><br>
+      <img src="docs/images/groups.webp" alt="在开发、AI、娱乐和全部之间切换，再展开全部收藏">
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <b>加网站，填两格就行</b><br>
+      写上名称和网址，不用打 <code>https://</code>。图标会自己去那个网站找，找不到就显示名称的第一个字。<br><br>
+      <img src="docs/images/add.webp" alt="展开收藏，点添加网站，填入家里的 NAS 和 nas.local:5000，保存后出现在列表里">
+    </td>
+    <td valign="top">
+      <b>手滑了能撤销</b><br>
+      移除要点两次才算数。真删错了，10 秒内点「撤销」，网站回到原来的位置。<br><br>
+      <img src="docs/images/edit.webp" alt="进入编辑，打开知乎，点两次移除，再点撤销恢复">
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <b>白天、晚上、专注</b><br>
+      右上角切换浅色、深色和自动，自动会跟随系统。旁边的专注按钮会收起「最近」，只留搜索和收藏。<br><br>
+      <img src="docs/images/theme.webp" alt="点外观按钮，深色从按钮处扩散开，再点专注按钮，底部的最近打开收起又出现">
+    </td>
+    <td valign="top">
+      <b>刚去过的，就在手边</b><br>
+      「最近」列出你最近访问过的 5 个收藏。海报直接写名称，Carbon猫猫只放图标，指到时才显示名称。<br><br>
+      <img src="docs/images/recent.webp" alt="鼠标依次指到最近的五个图标，旁边显示网站名称">
+    </td>
+  </tr>
+</table>
+
+## 几台电脑，一份收藏
+
+左边这台把标题改成「摸鱼指挥部」，切到右边那台，标题已经跟着变了。收藏、分组和设置都会同步，页面风格各用各的。
+
+<p align="center">
+  <img src="docs/images/sync.webp" width="100%" alt="左边的海报风格改了页面标题并保存，右边的 Carbon猫猫随后显示同样的标题">
+</p>
+
+1. 在自己的服务器上用 Docker 跑起同步服务，步骤见 [DEPLOY.md](DEPLOY.md)。
+2. 在每台电脑的「设置 → 服务器同步」里填上它的地址，比如 `http://192.168.1.1:8768`。
+
+两台都改过、对不上的时候，它会停下来问你留哪一份，不会悄悄盖掉。不需要同步就什么都不填，扩展照常用。
 
 ## 安装
 
-macOS 和 Linux：
+**1. 下载**
+
+macOS 和 Linux，在终端运行：
 
 ```sh
 curl -fsSL https://github.com/ArcDent/my-start/releases/latest/download/install.sh | sh
@@ -18,106 +115,82 @@ Windows，在 PowerShell 里运行：
 iwr https://github.com/ArcDent/my-start/releases/latest/download/install.ps1 -OutFile $env:TEMP\install.ps1 -UseBasicParsing; if ($?) { powershell -ExecutionPolicy Bypass -File $env:TEMP\install.ps1 }
 ```
 
-扩展会装到用户目录下的 `my-start-extension`。第一次要手动加载：
+**2. 加载到 Chrome**
 
-1. 在 Chrome 打开 `chrome://extensions`，开启「开发者模式」。
-2. 点「加载已解压的扩展程序」，选择用户目录下的 `my-start-extension`。Chrome 不允许商店以外的扩展跳过这一步。
-3. 确认权限和新标签页变更后，按 `⌘ T`（Windows：`Ctrl T`）打开。
+Chrome 不允许商店以外的扩展自动加载，所以第一次要手动来：
 
-**更新**时运行同一条命令。新打开的标签页就是新版，不用去扩展管理页重新加载，数据保留。开发者模式要一直开着。扩展管理页上的版本号可能晚一点才变，重启 Chrome 就会更新。
+1. 打开 `chrome://extensions`，开启「开发者模式」，以后也要一直开着。
+2. 点「加载已解压的扩展程序」，选择用户目录下的 `my-start-extension`。
+3. 确认权限和新标签页变更，再按 <kbd>⌘</kbd> <kbd>T</kbd>（Windows：<kbd>Ctrl</kbd> <kbd>T</kbd>）打开。
 
-**从仓库文件夹换过来**时，Chrome 会把它当成新扩展。先导出备份，在新扩展里导入，页面风格和服务器地址要重新选、重新填，确认没问题后再移除旧的。用了同步服务的，填好服务器地址后收藏和设置会自动取回。改代码的人仍然可以直接加载仓库文件夹。
+**3. 以后更新**
 
-- **启动页**：在 `chrome://settings/onStartup` 选择「打开新标签页」。选了「继续浏览上次打开的网页」时，Chrome 会优先恢复上次会话。
-- **主页按钮**：在 `chrome://settings/appearance` 开启「显示主页按钮」，选择「新标签页」。
+再运行一次同样的命令。之后新打开的标签页就是新版，收藏和设置都在。
 
-**权限**：
+> [!IMPORTANT]
+> 不要移动 `my-start-extension` 文件夹，换了位置就读不到原来的收藏。一定要搬的话，先导出备份，在新位置加载后再导入。
 
-- `history`：从浏览历史里找出最近访问过的已收藏网站。Chrome 可能显示“读取和更改浏览记录”，但页面只读取，不修改历史。
-- 访问同步服务器：安装时不申请。在设置里填了服务器地址并保存时，Chrome 才会问是否允许访问那一台，换地址或清空后自动收回。
+## 使用说明
 
-**不要移动扩展文件夹**：Chrome 按文件夹路径给扩展分配 ID，换了位置就读不到原来的本地数据。要搬的话，先导出备份，在新位置加载后再导入。无痕窗口不支持替换新标签页。
-
-## 使用
-
-- **搜索**：左侧可切换 Google、Bing、百度、DuckDuckGo。输入关键词后回车是搜索，输入域名或网址是直接打开。按 `/` 聚焦搜索框，`Esc` 清空。
-- **找收藏**：输入时跨全部分组匹配名称、网址、全拼和首字母，比如 `zhihu`、`xhs`。匹配在本机完成。拼音不做多音字判断和拼写纠错。
-- **收藏**：平时最多显示 10 个，展开后末尾出现添加入口。点「编辑」后选网站修改；移除要点两次确认，10 秒内可以撤销。最多 200 个。
-- **网址**：只接受不带用户名和密码的 http(s) 链接。省略协议时，内网、Tailscale 和 `*.local` 地址补 `http`，其余补 `https`。
-- **分组**：点「编辑分组」改名、新增或移除，1 到 20 个。移除分组会把里面的网站转到指定分组，不删除收藏，10 秒内可以撤销。打开页面时先显示「学习」分组，没有它就显示第一个。
-- **外观**：右上角按钮在浅色、深色、自动之间切换，自动跟随系统。旁边是专注模式，会收起最近打开。系统开启「减少动态效果」时不播动画。
-- **页面风格**：默认是海报，可在设置最上面的「页面风格（仅本机）」换成 Carbon猫猫，猫的形象来自 RiceDebuCat 的作品「PROJECT CARBON · C06」，见[致谢](#致谢)。风格只记在这台电脑的这个浏览器里，不同步，也不进备份。Carbon猫猫是构成主义版式，内容排在左边，右边是一块红色楔形和一只猫，深浅两色各有一只。「最近」和搜索引擎只显示图标，窄窗口里猫会移到页脚或隐藏。每种操作有自己的动效。
-- **时钟**：设置里可以改标题、时区，关掉秒数。
-- **最近打开**：从最近最多 10000 条历史里找出已收藏的网站，按访问时间列前 5 个，海报显示名称，Carbon猫猫显示图标。同一来源（协议、域名、端口）只列一次。
-- **同步**：在设置的「服务器同步」里填自己的服务器地址，比如 `http://192.168.1.1:8768`，留空就不同步。每台设备各填一次，地址只存在本机，不进备份。服务器怎么搭见 [DEPLOY.md](DEPLOY.md)。
-- **备份**：设置里可以导出和导入收藏、分组、设置和便签，文件上限 1 MB。导入前要确认；导入后、有别的改动之前可以撤销。
-
-页面不再显示便签。以前写的便签仍会保存、同步，也包含在备份里。
-
-## 数据放在哪
-
-- 收藏和设置存在扩展的 `localStorage`，填了服务器地址才会同步，同步规则见 [DEPLOY.md](DEPLOY.md)。清除站点数据或卸载扩展会丢失本地副本，请定期导出备份。
-- 浏览历史只在当前页面里临时筛选，不写进配置、备份或服务器，原因见[决策记录](docs/adr/0001-local-browser-history.md)。
-- 自己添加的网站，图标直接向目标站点的根目录请求，不经过第三方，也不带收藏的具体路径。成功的图标地址在本机记 30 天，最多 200 条，不进备份和同步。
-- 便签和备份都没有加密，不要存密码、API key 或 token。
-
-## 开发
-
-需要 Node 22 以上。改完页面代码后刷新标签页就生效，改 `manifest.json` 后，离开导航页时扩展会自己重新加载，也可以在扩展管理页手动点。
-
-| 目录 | 内容 |
+| 按键 | 作用 |
 |---|---|
-| `index.html`、`styles/` | 页面结构和样式，`styles/` 下有 `poster.css`、`constructivism.css` 和负责风格选择与切换转场的 `picker.css` |
-| `src/` | 页面代码，入口是 `src/main.js` |
-| `shared/state.js` | 数据定义和校验，扩展和同步服务共用 |
-| `server/index.js` | 同步服务，部署方法见 [DEPLOY.md](DEPLOY.md) |
-| `design/` | 样式稿，双击 `design/index.html` 就能看，由命令生成；`design/ui-mockup/` 是 Carbon猫猫定稿时的手写样式稿，`npm run design` 不会更新它 |
-| `art/` | Carbon猫猫风格用的猫图，来源和许可见 [art/SOURCES.md](art/SOURCES.md) |
-| `vendor/`、`icons/` | 随项目分发的拼音库和品牌图标，来源见 [icons/SOURCES.md](icons/SOURCES.md) |
-| `scripts/install.sh`、`scripts/install.ps1` | macOS、Linux 和 Windows 的安装与更新脚本 |
-| `.github/workflows/release.yml` | 推送版本标签后检查版本号、跑测试、打包并发布到 Releases |
+| <kbd>/</kbd> | 跳到搜索框 |
+| <kbd>Enter</kbd> | 搜索输入的内容。输入的是域名或网址时，直接打开 |
+| <kbd>Esc</kbd> | 清空搜索框 |
 
-```sh
-npm ci                   # 安装开发依赖
-npm test                 # 单元测试，并检查样式稿有没有过期、文件里有没有私有地址
-npm run test:browser     # 用隔离的无头 Chrome 测版式、操作、动效、图标和真实扩展
-npm run test:extension   # 只测真实扩展和两台设备之间的同步
-npm run design           # 改了 index.html 或 src/ 之后，重新生成样式稿
-npm run build            # 只在升级拼音库或 esbuild 时需要
-```
+| 功能 | 细节 |
+|---|---|
+| 搜索引擎 | 在搜索框左侧换，可选 Google、Bing、百度、DuckDuckGo。 |
+| 找收藏 | 匹配在本机完成，输入的内容不会发给搜索引擎，按回车才会。 |
+| 收藏 | 最多 200 个。展开后，末尾可以添加。点「编辑」修改或移除。 |
+| 网址 | 只接受不带用户名和密码的 http(s) 链接。没写协议时，内网、Tailscale 和 `*.local` 地址补 `http`，其余补 `https`。 |
+| 分组 | 点「编辑分组」改名、新增或移除，1 到 20 个。移除分组时，里面的网站会转到你选的分组，10 秒内可以撤销。打开页面时先显示「学习」，没有它就显示第一个。 |
+| 页面风格 | 在设置最上面换，只对这台电脑的这个浏览器有效，不同步，也不进备份。 |
+| 标题和时钟 | 在设置里改标题、改时区，或者关掉秒数。 |
+| 备份 | 在设置里导出和导入收藏、分组和设置，文件上限 1 MB。导入前会先确认，导入后、有别的改动之前可以撤销。 |
+| 动画 | 系统开启「减少动态效果」时全部不播。 |
 
-浏览器测试只连本机临时起的同步服务，不碰你的 Chrome 数据。Chrome 不在默认位置时，用 `CHROME_PATH` 指定。
+## 常见问题
 
-## 发版
+**能让 Chrome 一启动就打开它吗？**<br>
+可以。在 `chrome://settings/onStartup` 选择「打开新标签页」。选「继续浏览上次打开的网页」时，Chrome 会先恢复上次的网页。
 
-发版前确保工作区是干净的，下面以 `1.4.0` 为例：
+**主页按钮也能指向它吗？**<br>
+可以。在 `chrome://settings/appearance` 开启「显示主页按钮」，选择「新标签页」。
 
-1. 在 [CHANGELOG.md](CHANGELOG.md) 写好这一版，提交。
-2. 运行 `npm run test:browser`，确认通过。
-3. 运行 `npm version 1.4.0 -m "发布 %s"`，它会改好 `manifest.json`、`package.json` 和 `package-lock.json` 的版本号，提交并打上 `v1.4.0`。
-4. 运行 `git push origin main v1.4.0`。
-5. GitHub Actions 会检查版本号、跑测试、打包，然后发布到 Releases；失败时不会发布。
+**更新了，扩展管理页上的版本号怎么没变？**<br>
+它可能晚一点才变，重启 Chrome 就会更新。新打开的标签页已经是新版了。
 
-本机想看打出来的包，运行 `npm run package`，结果在 `dist/`。
+**无痕窗口里怎么没有？**<br>
+Chrome 的无痕窗口不支持替换新标签页。
 
-## 致谢
+**换电脑怎么把收藏带过去？**<br>
+在旧电脑的设置里导出备份，到新电脑导入。用了同步的，填上服务器地址就会自动取回。
 
-感谢 RiceDebuCat 创作并开放分享这两只猫，Carbon猫猫这套风格才真正立得住。
+## 隐私
 
-这两张猫图取自 RiceDebuCat 的作品「PROJECT CARBON · C06」。作者的 GitHub 账号是 [`ricedebucat-glitch`](https://github.com/ricedebucat-glitch)，原作品在 [h5-wallpapers](https://github.com/ricedebucat-glitch/h5-wallpapers) 仓库的 `carbon-c06/` 目录。Steam 创意工坊也有发布，名为「[GEMINI 4 // PROJECT CARBON C-06 临界态](https://steamcommunity.com/sharedfiles/filedetails/?id=3851058001)」，本项目用的是创意工坊的版本。作者在仓库里说明，角色是个人设定的虚构形象，和原作版权方无关。
+- **收藏和设置**只存在你的浏览器里，填了服务器地址才会同步。卸载扩展或清除站点数据会一起删掉，记得定期导出备份。
+- **浏览记录**只用来找出最近访问过的收藏。安装时 Chrome 可能显示「读取和更改浏览记录」，但扩展只读取，不修改，也不把记录写进备份或传到服务器。
+- **服务器权限**安装时不申请。填了地址并保存时，Chrome 才会问是否允许访问那台服务器。换地址或清空后，这个权限会自动收回。服务器地址只存在本机，不进备份。
+- **网站图标**直接从你添加的那个网站的根目录获取，不经过第三方，也不带你收藏的具体网址。图标地址在本机记 30 天，不进备份和同步。
+- **备份**没有加密，不要在里面存密码、API key 或 token。
 
-我们从壁纸里取出人物，去掉背景和边缘的紫色，裁切并压成 WebP，分别用于浅色外观的 `art/graphite.webp` 和深色外观的 `art/diamond.webp`。原作和改动后的图片都使用 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 许可，可以修改和非商业分享，要署名并注明来源，不能商用。带着这两张图的插件包也不能商用，完整说明见 [art/SOURCES.md](art/SOURCES.md)。
+## 致谢与许可
 
-品牌图标、界面图标和拼音库的来源分别见 [icons/SOURCES.md](icons/SOURCES.md) 和 `vendor/`。
+Carbon猫猫里的两只猫来自 [RiceDebuCat](https://github.com/ricedebucat-glitch) 的作品「PROJECT CARBON · C06」，谢谢作者公开分享。
 
-## 许可
+- **原作**：[h5-wallpapers](https://github.com/ricedebucat-glitch/h5-wallpapers) 仓库的 `carbon-c06/` 目录。本项目用的是 Steam 创意工坊的版本，名为「[GEMINI 4 // PROJECT CARBON C-06 临界态](https://steamcommunity.com/sharedfiles/filedetails/?id=3851058001)」。
+- **改动**：取出人物，去掉背景和边缘的紫色，裁切后压成 WebP。浅色外观用 `art/graphite.webp`，深色外观用 `art/diamond.webp`，详见 [art/SOURCES.md](art/SOURCES.md)。
+- **许可**：原作和改动后的图片都是 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，所以带着它们的安装包和本页的截图也不能商用。
 
-本项目的代码、样式和文档由 ArcDent 编写，和猫图一样按 [CC BY-NC 4.0](LICENSE) 发布：可以使用、修改和非商业分享，要署名并注明来源，不能商用。
+ArcDent 写的代码、样式和文档也按 [CC BY-NC 4.0](LICENSE) 发布。你可以使用、修改和分享，但要署名、注明来源，并且不能商用。
 
-下面几样不归本项目授权，各按原来的许可：
+第三方图标和拼音库 tiny-pinyin 各按原来的许可，见 [icons/SOURCES.md](icons/SOURCES.md)、[icons/LICENSES.txt](icons/LICENSES.txt) 和 [vendor/tiny-pinyin.LICENSE](vendor/tiny-pinyin.LICENSE)。品牌名称和商标归各自所有者。
 
-- 猫图是 RiceDebuCat 的作品，署名和来源见上面的[致谢](#致谢)。
-- 界面图标和搜索引擎图标见 [icons/LICENSES.txt](icons/LICENSES.txt) 和 [icons/SOURCES.md](icons/SOURCES.md)，品牌名称和商标归各自所有者。
-- 拼音库 tiny-pinyin 见 `vendor/` 里的许可说明。
+---
 
-更多：[变更日志](CHANGELOG.md)
+<p align="center">
+  <a href="CHANGELOG.md">变更日志</a> ·
+  <a href="DEPLOY.md">部署同步服务</a> ·
+  <a href="docs/development.md">开发与发版</a>
+</p>
