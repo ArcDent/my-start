@@ -1,10 +1,11 @@
 /* 构成主义的脚本动效。每种操作用一种动作，互不重复：
      换分组      黑块滑到新标签，一道红刃斜着切过整张表，方向跟着点的方向
-     边搜边过滤  格子像滑块一样走直角到新位置，离开的上下合上，新来的从中线打开
+     边搜边过滤  不匹配的斜着切成空格，匹配的左边亮一道红，停手以后才并拢，见 motion-filter.js
      展开、收起  新的一行行像抽屉从上一行底下拉出来，收起时整张表往上卷
      进出编辑    铅笔从右边依次推进来，底线从右往左变成虚线
      新增、撤销  一整块黑先盖住格子，再往左收成一条边
      移除        黑块从左盖上再往上收掉，后面的格子走直角补位
+     其他改动    离开的上下合上，新来的从中线打开，留下的走直角
    整页斜刃、弹窗、提示条这类只靠 CSS 的写在 constructivism.css 里。
    系统关掉动画，或者当前不是构成主义时，一律直接换成最终画面。 */
 import { element, isConstructivism } from './dom.js';
@@ -234,7 +235,7 @@ export function playGrid(grid, before, tiles, kind, direction) {
   const top = fresh[0]?.at.top;
   fresh.slice(0, MAX_TILES).forEach(({ tile, at }) => {
     const row = Math.round((at.top - top) / at.height);
-    if (kind === 'type' || kind === 'change') { tile.style.setProperty('--wait', `${moving ? 120 : 40}ms`); tile.classList.add('is-opening'); }
+    if (kind === 'change') { tile.style.setProperty('--wait', `${moving ? 120 : 40}ms`); tile.classList.add('is-opening'); }
     else if (kind === 'add') place(tile, moving ? 200 : 0);
     else drawer(tile, row, at.height);
   });
@@ -247,7 +248,7 @@ export function playGrid(grid, before, tiles, kind, direction) {
     // 途中打开系统的减少动态效果时，动画会被取消而不是播完，旧格子一样要拿走。
     for (const tile of leaving) Promise.allSettled(tile.getAnimations().map(({ finished }) => finished)).then(() => tile.remove());
   }
-  const timing = { type: [420, TURN], change: [420, TURN], shut: [380, SWEEP], done: [380, SWEEP] }[kind] ?? [340, SNAP];
+  const timing = { change: [420, TURN], shut: [380, SWEEP], done: [380, SWEEP] }[kind] ?? [340, SNAP];
   const rolling = resize(grid, before.box.height, ...timing);
   if (rolledUp) Promise.resolve(rolling?.finished).catch(() => {}).then(() => { for (const tile of leaving) tile.remove(); });
   // 展开按钮搬到表格上方时，表格自己会往下让一行，这里补上过程。

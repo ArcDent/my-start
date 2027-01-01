@@ -148,6 +148,12 @@ img.site-logo { filter: url(#ink); }
 .bookmark.is-entering { animation: rise-in .5s calc(var(--lead, 0ms) + var(--i) * 26ms) var(--ease) backwards; }
 .bookmark.is-entering::after { animation: line-pass .9s calc(var(--lead, 0ms) + var(--i) * 26ms) var(--ease) backwards; }
 .bookmark.is-leaving { position: absolute; z-index: -1; }
+/* 边搜边过滤：不匹配的在原地向右抹掉，露出来的从左往右印上，匹配的底下留一道墨线。 */
+.bookmark.is-cut { clip-path: inset(0 0 0 100%); pointer-events: none; animation: rub-out .24s ease-in; }
+.filter-break { flex: 0 0 100%; }
+.bookmark.is-back { animation: ruler-in .24s var(--ease); }
+.bookmark.is-hit::after { transform: none; animation: draw-x .3s var(--ease); transform-origin: left; }
+.bookmark.was-hit::after { animation: none; }
 /* 添加网站：平时是虚线框里的加号，悬停时框线印实，加号转过四分之一圈。 */
 .bookmark-add { color: var(--muted); }
 .bookmark-add:is(:hover, :focus-visible) { color: var(--fg); }
@@ -334,6 +340,7 @@ select { appearance: none; border-radius: 0; }
 @keyframes draw-x { from { transform: scaleX(0); } }
 @keyframes draw-y { from { transform: scaleY(0); } }
 @keyframes ruler-in { from { clip-path: inset(0 100% 0 0); } }
+@keyframes rub-out { from { clip-path: inset(0); } }
 @keyframes ink-in { from { opacity: 0; } }
 @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } }
 /* 一道墨线从左划进、从右划出，和悬停收藏时的方向一致。 */

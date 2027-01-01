@@ -17,21 +17,39 @@ test('打开页面时线条画出、格子依次上墨，按任意键直接跳�
   assert.deepEqual(await page.run(() => document.getAnimations().filter(({ playState, effect }) => playState === 'running' && !effect.target.matches('.clock-face')).map((animation) => animation.animationName || animation.transitionProperty)), []);
 });
 
-test('搜索时留下的格子滑动、离开的抹掉、新的排队上墨，进出编辑时逐格换线', async () => {
+test('搜索时不匹配的在原地抹掉，停手后才并拢，清空马上还原，进出编辑时逐格换线', async () => {
   const page = await browser.open();
-  const marks = () => page.run(() => Object.fromEntries(['is-entering', 'is-leaving', 'is-reruled'].map((name) => [name, document.querySelectorAll(`#bookmark-grid > .${name}`).length])));
+  const marks = () => page.run(() => Object.fromEntries(['is-entering', 'is-leaving', 'is-reruled', 'is-cut', 'is-back', 'is-hit'].map((name) => [name, document.querySelectorAll(`#bookmark-grid > .${name}`).length])));
   await page.run(async () => { await settle(); pickCategory('all'); await settle(); await search('git'); });
-  assert.deepEqual(await marks(), { 'is-entering': 0, 'is-leaving': 9, 'is-reruled': 0 });
-  assert.equal(await page.run(() => tiles()[0].getAnimations().filter((animation) => !animation.animationName && !animation.transitionProperty).length), 1);
+  const none = { 'is-entering': 0, 'is-leaving': 0, 'is-reruled': 0, 'is-cut': 0, 'is-back': 0, 'is-hit': 0 };
+  assert.deepEqual(await marks(), { ...none, 'is-cut': 9, 'is-hit': 1 });
+  await page.run(async () => { await settle(); });
+  assert.deepEqual([await marks(), await page.run(() => tileNames())], [{ ...none, 'is-hit': 1 }, ['GitHub']]);
   await page.run(async () => { await search(''); });
-  assert.equal((await marks())['is-entering'], 9);
-  assert.equal(await page.run(() => $('bookmark-grid').style.getPropertyValue('--lead')), '180ms');
+  assert.deepEqual(await marks(), { ...none, 'is-back': 9 });
+
+  // 一行没排满时是居中的，多出来的结果另起一行，原来的两格不动；并拢后，键盘选中的那格还选着。
+  assert.deepEqual(await page.run(async () => {
+    await settle(); pickCategory('learn'); await settle();
+    const at = () => tiles().slice(0, 2).map((tile) => { const { left, top } = tile.getBoundingClientRect(); return [left, top].join(); }).join(' ');
+    const before = at();
+    await search('h'); await pause(60);
+    const still = at() === before;
+    const chosen = tiles()[1]; chosen.focus();
+    await settle();
+    return [still, tiles().length > 2, document.activeElement === chosen, document.querySelectorAll('.filter-break').length];
+  }), [true, true, true, 0]);
+  // 回到空的分组时，清空搜索也马上还原。
+  assert.deepEqual(await page.run(async () => {
+    await search(''); pickCategory('intranet'); await settle(); await search('git'); await settle(); await search('');
+    return [$('bookmark-grid').children.length, $('bookmark-grid').classList.contains('is-filtering')];
+  }), [0, false]);
 
   await page.run(async () => { await settle(); pickCategory('learn'); await settle(); $('edit-button').click(); });
-  assert.deepEqual(await marks(), { 'is-entering': 1, 'is-leaving': 0, 'is-reruled': 2 });
+  assert.deepEqual(await marks(), { ...none, 'is-entering': 1, 'is-reruled': 2 });
   assert.deepEqual(await page.run(() => [...$('edit-button').children].map((node) => node.getAnimations().length > 0)), [true, true]);
   await page.run(() => $('edit-button').click());
-  assert.deepEqual(await marks(), { 'is-entering': 0, 'is-leaving': 1, 'is-reruled': 2 });
+  assert.deepEqual(await marks(), { ...none, 'is-leaving': 1, 'is-reruled': 2 });
 });
 
 test('很快来回切换分组时，正在抹掉的格子仍有图标，名称不会往左跳', async () => {
@@ -53,7 +71,7 @@ test('第一次搜索等拼音库时连续输入，只画一次，进场动画�
     for (const value of list) { $('search-input').value = value; $('search-input').dispatchEvent(new Event('input')); }
     const { loadPinyin } = await import('/src/search.js');
     await loadPinyin(); await frames2();
-    return [draws, tileNames(), document.querySelectorAll('#bookmark-grid > .is-entering').length];
+    return [draws, tileNames(), document.querySelectorAll('#bookmark-grid > .is-back').length];
   }, values);
   assert.deepEqual(await type(['g', 'gi', 'git']), [1, ['GitHub'], 1]);
   const other = await browser.open();
