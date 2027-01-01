@@ -292,6 +292,8 @@ select { appearance: none; border-radius: 0; text-align: left; }
 .table-blade { position: absolute; top: 0; left: 0; height: 100%; background: var(--accent); }
 
 img.site-logo { filter: url(#ink); }
+/* 滤镜的墨色跟着整页走，不跟按钮。「最近」的格子指到时填成实底，图标要反过来才看得见。 */
+.history-link:hover img.site-logo { filter: url(#ink) invert(1); }
 .site-letter { border: 2px solid currentColor; font-size: 12px; }
 .empty-state { padding: 16px 14px; }
 .grid-foot { padding-top: 4px; }

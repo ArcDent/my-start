@@ -248,6 +248,13 @@ test('悬停和按下时，字和图标都不移动', async () => {
   assert.deepEqual(page.errors, []);
 });
 
+test('「最近」的图标指到时，在实底上反色显示', async () => {
+  const page = await openPage();
+  const [x, y] = await page.run(() => { const box = document.querySelector('.history-link').getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2]; });
+  await page.call('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+  assert.deepEqual(await page.run(async () => { await settle(); return [...document.querySelectorAll('.history-link img')].map((image) => getComputedStyle(image).filter.includes('invert(1)')); }), [true, false, false, false, false]);
+});
+
 test('系统减少动态效果时不播任何动效，内容直接到位', async () => {
   const page = await browser.open({ style: 'constructivism' });
   await page.media({ 'prefers-reduced-motion': 'reduce' });
