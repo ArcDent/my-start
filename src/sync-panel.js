@@ -13,6 +13,8 @@ const POLL_INTERVAL = 15000;
 const inExtension = location.protocol === 'chrome-extension:';
 let confirmReplace = false;
 let sync = null;
+let connection = new AbortController();
+let connected = '';
 
 export function syncServer() {
   try { return localStorage.getItem(SERVER_KEY) ?? ''; } catch { return ''; }
@@ -55,14 +57,18 @@ function showStatus({ code, message }) {
   if (code !== 'conflict') setConfirmReplace(false);
 }
 
-// 按现在的地址重新连接。换地址之前发出的请求可能还没回来，它的结果不再用。
+// 按现在的地址重新连接，原来那次连接作废。地址换走又换回来时，也要当成一次新的连接。
 function connect() {
   if (!inExtension) {
     $('sync-status').textContent = '只有扩展会连接服务器，当前页面不同步。';
     return;
   }
-  const server = syncServer();
-  const current = () => server === syncServer();
+  const server = connected = syncServer();
+  connection.abort();
+  connection = new AbortController();
+  const { signal } = connection;
+  // 另一个标签页刚换了地址，通知可能还没到，所以地址也要对得上。
+  const current = () => !signal.aborted && server === syncServer();
   sync = null;
   $('sync-now').hidden = !server;
   if (!server) {
@@ -81,6 +87,8 @@ function connect() {
     writeMeta: (value) => { if (current()) localStorage.setItem(META_KEY, JSON.stringify(value)); },
     applyRemote: (state) => { if (current()) applyRemoteState(state); },
     status: (status) => { if (current()) showStatus(status); },
+    active: current,
+    signal,
   });
   sync.run();
 }
@@ -91,7 +99,10 @@ export function setupSync() {
 
   let uploadTimer;
   subscribe(({ type }) => {
-    if (type !== 'edit' || !sync) return;
+    if (type !== 'edit') return;
+    // 另一个标签页刚换了服务器，通知还没到：先连上新的，这次改动才会记到它名下。
+    if (connected !== syncServer()) connect();
+    if (!sync) return;
     sync.markDirty();
     clearTimeout(uploadTimer);
     uploadTimer = setTimeout(() => sync?.run(), UPLOAD_DELAY);

@@ -233,6 +233,40 @@ test('服务器地址默认留空，不连任何服务器；填了才同步，�
     await page.wait(() => !$('sync-conflict').hidden);
     assert.equal(await page.run(() => saved().preferences.title), '断开时改的标题');
 
+    // 旧请求还在路上时清空地址、改标题、再连回同一台：旧请求作废，改动还在，照样先问。
+    await page.run(() => $('sync-use-server').click());
+    await status(SYNCED);
+    await page.run(async (address) => {
+      const real = window.fetch;
+      let release;
+      const gate = new Promise((resolve) => { release = resolve; });
+      // 服务器已经答复、页面还没收到的时候，才开始换地址。
+      const answered = new Promise((resolve) => { window.fetch = async (url, options) => { window.fetch = real; const answer = await real(url, { ...options, signal: undefined }); resolve(); await gate; return answer; }; });
+      const submit = async (id, value) => { $('settings-button').click(); $(id).value = value; $('settings-form').requestSubmit(); await pause(50); };
+      dispatchEvent(new Event('focus'));
+      await answered;
+      await submit('setting-server', '');
+      await submit('setting-title', '断开时改的标题');
+      await submit('setting-server', address);
+      release(); await pause(300);
+    }, origin);
+    await page.wait(() => !$('sync-conflict').hidden);
+    assert.equal(await page.run(() => saved().preferences.title), '断开时改的标题');
+    assert.notEqual((await remote()).preferences.title, '断开时改的标题');
+
+    // 设置开着时，另一个标签页换了服务器，这边的地址跟着换；正在填的不动。
+    const second = await browser.open();
+    const enterThere = (address) => second.run((value) => { $('settings-button').click(); $('setting-server').value = value; $('settings-form').requestSubmit(); }, address);
+    await page.run(() => $('settings-button').click());
+    await enterThere('');
+    await page.wait(() => $('setting-server').value === '');
+    await page.run(() => { $('setting-server').value = 'typing.example'; });
+    await enterThere(origin);
+    await page.wait((address) => localStorage.getItem('my-start:sync-server') === address && !$('sync-conflict').hidden, origin);
+    assert.equal(await page.run(() => $('setting-server').value), 'typing.example');
+    await page.run(() => $('settings-dialog').close());
+    await second.run(() => window.close());
+
     // 换到另一台已有别的配置的服务器，同样先问。
     const state = createDefaultState(); state.preferences.title = '另一台服务器';
     await fetch(`${otherOrigin}/api/state`, { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-My-Start': '1' }, body: JSON.stringify({ revision: 0, state }) });
@@ -244,6 +278,17 @@ test('服务器地址默认留空，不连任何服务器；填了才同步，�
     const uploaded = JSON.stringify((await (await fetch(`${otherOrigin}/api/state`)).json()).state);
     assert.match(uploaded, /断开时改的标题/);
     for (const text of [uploaded, await page.run(() => localStorage.getItem('my-start:v1'))]) assert.doesNotMatch(text, /127\.0\.0\.1|sync-server/);
+
+    // 另一个标签页换了服务器，这一页还没收到通知就改了标题：改动要传到新的那台，不能被它的旧内容盖掉。
+    // 同一页里直接改存储不会有通知，正好用来模拟。
+    const { revision } = await (await fetch(`${origin}/api/state`)).json();
+    await page.run(async (address, version) => {
+      localStorage.setItem('my-start:sync-server', address);
+      localStorage.setItem('my-start:sync:v1', JSON.stringify({ revision: version, dirty: false }));
+      $('settings-button').click(); $('setting-title').value = '通知没到时改的标题'; $('settings-form').requestSubmit();
+    }, origin, revision);
+    await waitRemote((state) => state.preferences.title === '通知没到时改的标题');
+    assert.equal(await page.run(() => saved().preferences.title), '通知没到时改的标题');
   } finally { await close(other); await rm(otherDir, { recursive: true, force: true }); }
 });
 
