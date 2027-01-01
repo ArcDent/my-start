@@ -7,12 +7,14 @@ import path from 'node:path';
 
 const scripts = path.join(import.meta.dirname, '../../scripts');
 const pwsh = ['/usr/local/bin', ...process.env.PATH.split(path.delimiter)].map((dir) => path.join(dir, 'pwsh')).find(existsSync);
-const sh = existsSync('/bin/dash') ? '/bin/dash' : 'sh';
+// macOS 自带的 sh 是很老的 bash，和 Linux 上的 dash 脾气不同，有哪个就测哪个。
+const shells = ['/bin/sh', '/bin/dash'].filter(existsSync);
 const name = 'My Start · 我的导航页';
 const url = 'https://github.com/ArcDent/my-start/releases/latest/download/my-start.zip';
 
-for (const [script, shell] of [['install.sh', sh], ['install.ps1', pwsh]]) {
-  describe(script, { skip: !shell }, () => {
+for (const [script, shell] of [...shells.map((shell) => ['install.sh', shell]), ['install.ps1', pwsh]]) {
+  const posix = script === 'install.sh';
+  describe(`${script} ${shell}`, { skip: !shell }, () => {
     function install(t, oldName, files = ['manifest.json', 'index.html', 'src']) {
       const home = mkdtempSync(path.join(tmpdir(), 'my-start-install-'));
       t.after(() => rmSync(home, { recursive: true, force: true }));
@@ -36,10 +38,10 @@ for (const [script, shell] of [['install.sh', sh], ['install.ps1', pwsh]]) {
 cp "$HOME/my-start.zip" "$4"
 `, { mode: 0o755 });
       const fakeDownload = `function Invoke-WebRequest($Uri, $OutFile, [switch]$UseBasicParsing) { if ($Uri -ne '${url}') { throw '404' }; Copy-Item -LiteralPath (Join-Path $HOME 'my-start.zip') -Destination $OutFile }`;
-      const env = { HOME: home, TMPDIR: home, PATH: home + path.delimiter + process.env.PATH, POWERSHELL_TELEMETRY_OPTOUT: '1' };
+      const env = { LANG: 'en_US.UTF-8', HOME: home, TMPDIR: home, PATH: home + path.delimiter + process.env.PATH, POWERSHELL_TELEMETRY_OPTOUT: '1' };
       const file = path.join(scripts, script);
-      const args = shell === sh ? [] : ['-NoProfile', '-NonInteractive', '-Command', `${fakeDownload}; & '${file}'; exit $LASTEXITCODE`];
-      const input = shell === sh ? readFileSync(file) : undefined;
+      const args = posix ? [] : ['-NoProfile', '-NonInteractive', '-Command', `${fakeDownload}; & '${file}'; exit $LASTEXITCODE`];
+      const input = posix ? readFileSync(file) : undefined;
       const result = spawnSync(shell, args, { env, input, cwd: home, encoding: 'utf8' });
       assert.equal(result.error, undefined);
       assert.deepEqual(readdirSync(home).filter((file) => file.startsWith('.my-start.')), []);
