@@ -121,7 +121,7 @@ Chrome 不允许商店以外的扩展自动加载，所以第一次要手动来�
 
 1. 打开 `chrome://extensions`，开启「开发者模式」，以后也要一直开着。
 2. 点「加载已解压的扩展程序」，选择用户目录下的 `my-start-extension`。
-3. 确认权限和新标签页变更，再按 <kbd>⌘</kbd> <kbd>T</kbd>（Windows：<kbd>Ctrl</kbd> <kbd>T</kbd>）打开。
+3. 确认权限和新标签页变更，macOS 按 <kbd>⌘</kbd> <kbd>T</kbd>，Windows 按 <kbd>Ctrl</kbd> <kbd>T</kbd> 打开。
 
 **3. 以后更新**
 
@@ -140,15 +140,15 @@ Chrome 不允许商店以外的扩展自动加载，所以第一次要手动来�
 
 | 功能 | 细节 |
 |---|---|
-| 搜索引擎 | 在搜索框左侧换，可选 Google、Bing、百度、DuckDuckGo。 |
-| 找收藏 | 匹配在本机完成，输入的内容不会发给搜索引擎，按回车才会。 |
-| 收藏 | 最多 200 个。展开后，末尾可以添加。点「编辑」修改或移除。 |
-| 网址 | 只接受不带用户名和密码的 http(s) 链接。没写协议时，内网、Tailscale 和 `*.local` 地址补 `http`，其余补 `https`。 |
-| 分组 | 点「编辑分组」改名、新增或移除，1 到 20 个。移除分组时，里面的网站会转到你选的分组，10 秒内可以撤销。打开页面时先显示「学习」，没有它就显示第一个。 |
-| 页面风格 | 在设置最上面换，只对这台电脑的这个浏览器有效，不同步，也不进备份。 |
+| 搜索引擎 | 在搜索框左侧切换，可选 Google、Bing、百度、DuckDuckGo。 |
+| 找收藏 | 匹配在本机完成，输入内容不会发给搜索引擎，按回车才会。 |
+| 收藏 | 最多 200 个。展开后在末尾添加，点「编辑」修改或移除。 |
+| 网址 | 仅支持不含用户名和密码的 http(s) 链接。省略协议时，内网、Tailscale 和 `*.local` 自动补 `http`，其余补 `https`。 |
+| 分组 | 支持 1 到 20 个，点「编辑分组」管理。移除时网站会转到指定分组，10 秒内可撤销。打开页面默认进「学习」，没有则进第一个。 |
+| 页面风格 | 在设置顶部切换，只保存在当前浏览器，不同步也不进备份。 |
 | 标题和时钟 | 在设置里改标题、改时区，或者关掉秒数。 |
-| 备份 | 在设置里导出和导入收藏、分组和设置，文件上限 1 MB。导入前会先确认，导入后、有别的改动之前可以撤销。 |
-| 动画 | 系统开启「减少动态效果」时全部不播，猫身后的晶体也停住。切到别的标签页时，晶体会自己停下，不耗电。 |
+| 备份 | 在设置里导出或导入收藏、分组和设置，上限 1 MB。导入前先确认，后续改动前可撤销。 |
+| 动画 | 系统开启「减少动态效果」时全部停播，晶体保持静止。切走标签页后晶体自动暂停，不耗电。 |
 
 ## 常见问题
 
@@ -169,23 +169,30 @@ Chrome 的无痕窗口不支持替换新标签页。
 
 ## 隐私
 
-- **收藏和设置**只存在你的浏览器里，填了服务器地址才会同步。卸载扩展或清除站点数据会一起删掉，记得定期导出备份。
-- **浏览记录**只用来找出最近访问过的收藏。安装时 Chrome 可能显示「读取和更改浏览记录」，但扩展只读取，不修改，也不把记录写进备份或传到服务器。
-- **服务器权限**安装时不申请。填了地址并保存时，Chrome 才会问是否允许访问那台服务器。换地址或清空后，这个权限会自动收回。服务器地址只存在本机，不进备份。
-- **网站图标**直接从你添加的那个网站的根目录获取，不经过第三方，也不带你收藏的具体网址。图标地址在本机记 30 天，不进备份和同步。
-- **备份**没有加密，不要在里面存密码、API key 或 token。
+| 数据或权限 | 存放在哪 | 说明 |
+|---|---|---|
+| 收藏和设置 | 本机浏览器，填了服务器地址才同步 | 卸载扩展或清除站点数据会一起删掉，记得定期导出备份。 |
+| 浏览记录 | 仅在本机临时读取 | 只用来找出最近访问过的收藏。安装时 Chrome 可能提示「读取和更改浏览记录」，但扩展只读不改，也不写入备份或服务器。 |
+| 服务器权限 | 地址只存本机，不进备份 | 安装时不申请，保存服务器地址时 Chrome 才会询问。换地址或清空后自动收回权限。 |
+| 网站图标 | 图标地址在本机记 30 天，不进备份和同步 | 直接从对应网站的根目录获取，不经过第三方，也不带你收藏的具体网址。 |
+| 导出备份 | 本机文件 | 文件未加密，不要在里面存密码、API key 或 token。 |
 
 ## 致谢与许可
 
 CARBON猫猫里的两只猫来自 [RiceDebuCat](https://github.com/ricedebucat-glitch) 的作品「PROJECT CARBON · C06」，谢谢作者公开分享。
 
-- **原作**：[h5-wallpapers](https://github.com/ricedebucat-glitch/h5-wallpapers) 仓库的 `carbon-c06/` 目录。本项目用的是 Steam 创意工坊的版本，名为「[GEMINI 4 // PROJECT CARBON C-06 临界态](https://steamcommunity.com/sharedfiles/filedetails/?id=3851058001)」。
-- **改动**：取出人物，去掉背景和边缘的紫色，裁切后压成 WebP。浅色外观用 `art/graphite.webp`，深色外观用 `art/diamond.webp`，详见 [art/SOURCES.md](art/SOURCES.md)。猫身后的晶体、飘带和闪光参考原作的代码改写。
-- **许可**：原作和改动后的图片都是 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，所以带着它们的安装包和本页的截图也不能商用。
+- 原作来源：
+  - 仓库为 [h5-wallpapers](https://github.com/ricedebucat-glitch/h5-wallpapers) 的 `carbon-c06/` 目录。
+  - 本项目使用 Steam 创意工坊版本「[GEMINI 4 // PROJECT CARBON C-06 临界态](https://steamcommunity.com/sharedfiles/filedetails/?id=3851058001)」。
+- 二次改动：
+  - 取出人物，去掉背景和边缘的紫色，裁切后压成 WebP。浅色用 `art/graphite.webp`，深色用 `art/diamond.webp`，完整出处见 [art/SOURCES.md](art/SOURCES.md)。
+  - 猫身后的晶体、飘带和闪光参考原作代码改写。
+- 许可协议：
+  - 原作和改动后的图片均采用 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)，带着它们的安装包和本页截图都不能商用。
 
-ArcDent 写的代码、样式和文档也按 [CC BY-NC 4.0](LICENSE) 发布。你可以使用、修改和分享，但要署名、注明来源，并且不能商用。
+ArcDent 编写的代码、样式和文档同样按 [CC BY-NC 4.0](LICENSE) 发布，可以非商业使用、修改和分享，前提是署名并注明来源。
 
-第三方图标和拼音库 tiny-pinyin 各按原来的许可，见 [icons/SOURCES.md](icons/SOURCES.md)、[icons/LICENSES.txt](icons/LICENSES.txt) 和 [vendor/tiny-pinyin.LICENSE](vendor/tiny-pinyin.LICENSE)。品牌名称和商标归各自所有者。
+第三方图标和拼音库 tiny-pinyin 沿用各自原有许可，见 [icons/SOURCES.md](icons/SOURCES.md)、[icons/LICENSES.txt](icons/LICENSES.txt) 和 [vendor/tiny-pinyin.LICENSE](vendor/tiny-pinyin.LICENSE)。品牌名称和商标归各自所有者。
 
 ---
 
